@@ -1,0 +1,6 @@
+{
+  "name": "BIG NAME Restaurant, Bar & Event Centre",
+  "description": "Authentic Nigerian & traditional Igbo cuisine, refreshing bar drinks, online food ordering, and event venue at ESUT Back Gate, Amuri Road, Agbani, Enugu State.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

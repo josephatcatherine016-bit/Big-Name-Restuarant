@@ -1,0 +1,1420 @@
+# PROJECT: BIG NAME RESTAURANT, BAR & EVENT CENTRE
+
+## 1. PROJECT OVERVIEW
+
+Build a complete, modern, fully functional, production-ready restaurant website and online food ordering platform for:
+
+**Business Name:** BIG NAME Restaurant, Bar & Event Centre
+
+**Location:** ESUT Back Gate, Amuri Road, Agbani, Enugu State, Nigeria.
+
+**WhatsApp Number:** 08053569549
+
+**Calling Number:** 09016368147
+
+**Business Identity:** Nigerian restaurant, bar and event centre specializing in delicious Nigerian and traditional Igbo meals, , beverages and alcoholic drinks.
+
+This must be a complete full-stack web application, not a static website, UI prototype or frontend-only demonstration.
+
+The platform must have two major parts:
+
+1. Public-facing restaurant website for customers.
+2. Secure administrative dashboard for the restaurant owner and authorized staff.
+
+Customers must be able to explore meals, view prices, add meals to their carts, place orders, choose delivery or pickup, pay through bank transfer or continue their order through WhatsApp.
+
+The administrator must be able to manage virtually every aspect of the website through the dashboard without editing source code.
+
+Build everything with real functionality, proper database integration, authentication, storage, validation and error handling.
+
+---
+
+# 2. BRAND IDENTITY AND DESIGN DIRECTION
+
+Use the uploaded BIG NAME Restaurant logo as the primary brand identity.
+
+Study the logo and extract its visual identity.
+
+### Brand Colours
+
+The website must strictly follow the colours used in the uploaded logo:
+
+- Black: Primary background and major design elements.
+- Yellow/Gold: Primary brand accent, buttons, highlights, borders and important elements.
+- White: Main text on dark backgrounds and supporting backgrounds.
+
+Use a sophisticated combination of these three colours.
+
+Suggested colour direction:
+
+- Deep black: #080808
+- Rich black: #111111
+- Brand gold/yellow: #FFD700
+- Warm gold: #E6B800
+- White: #FFFFFF
+- Soft off-white: #F7F5EF
+
+These are starting colour references. Visually match the uploaded logo as closely as possible.
+
+### Logo Requirements
+
+The uploaded logo must be used throughout the website.
+
+IMPORTANT:
+
+- The logo must be prominently displayed in the website header.
+- Make the logo BIG and visually noticeable.
+- The header should display the actual uploaded logo image.
+- Do not add another BIG NAME text beside or underneath the logo.
+- Do not recreate the logo using HTML text.
+- Do not replace it with an AI-generated logo.
+- Preserve its original appearance and proportions.
+- Use a suitable dark background so the logo stands out.
+- Make the logo responsive on mobile devices without making it too small.
+
+The logo should also appear appropriately in the footer and other relevant brand areas.
+
+### Overall Design Style
+
+Create a premium Nigerian restaurant experience.
+
+The design should communicate:
+
+- Authentic Nigerian food.
+- Igbo culture and hospitality.
+- Traditional dining.
+- Quality and freshness.
+- A welcoming restaurant and bar experience.
+
+Use beautiful, realistic photographs of Nigerian food.
+
+The design should combine modern restaurant website aesthetics with subtle Nigerian and Igbo cultural elements.
+
+Avoid excessive decorations, unnecessary animations, overcrowded layouts and generic AI website appearances.
+
+Use smooth transitions, attractive hover effects, elegant typography, clean spacing and professional layouts.
+
+The website must be fully responsive across desktop, tablet and mobile devices.
+
+---
+
+# 3. WEBSITE NAVIGATION AND HEADER
+
+Create a professional, responsive navigation header.
+
+The header must contain:
+
+- Large BIG NAME Restaurant logo.
+- Home.
+- Menu.
+- About Us.
+- Gallery.
+- Reviews.
+- Contact Us.
+- Cart icon with item count.
+- Order Now button.
+
+Do not place additional business-name text beside the logo.
+
+On mobile devices, use a clean hamburger navigation menu.
+
+The header should remain accessible when users scroll.
+
+Include a clearly visible cart icon.
+
+The cart icon should display the number of items currently added.
+
+---
+
+# 4. HOMEPAGE
+
+Create an impressive homepage that immediately communicates what BIG NAME Restaurant offers.
+
+## HERO SECTION: THREE-SLIDE IMAGE SLIDER
+
+Build a beautiful, full-width hero carousel with EXACTLY THREE SLIDES.
+
+Each slide must contain:
+
+- Large, high-quality background image.
+- Attractive headline.
+- Short supporting description.
+- Call-to-action button.
+
+Suggested slide content:
+
+SLIDE 1:
+
+Headline: A Taste of Authentic Igbo Delicacies.
+
+Description: Experience the rich taste of traditional Nigerian meals prepared with love and served fresh.
+
+Button: Explore Our Menu.
+
+SLIDE 2:
+
+Headline: Delicious Meals. Unforgettable Moments.
+
+Description: From traditional soups to delicious local delicacies, discover the taste of home at BIG NAME.
+
+Button: Order Your Favourite.
+
+SLIDE 3:
+
+Headline: Good Food, Great Drinks, Beautiful Experiences.
+
+Description: Enjoy delicious native meals, refreshing drinks and a welcoming atmosphere.
+
+Button: Visit Us Today.
+
+### Slider Functionality
+
+The slider must:
+
+- Automatically transition between slides.
+- Have previous and next navigation arrows.
+- Have three slide indicators.
+- Support manual navigation.
+- Have smooth transitions.
+- Work properly on mobile.
+- Allow each slide to have its own image, heading, description and button.
+- Allow the administrator to edit every element.
+- Allow the administrator to upload, replace and delete slider images.
+- Allow the administrator to change slide order.
+- Allow the administrator to enable or disable individual slides.
+
+The administrator must be able to manage all three slides through the admin dashboard.
+
+Do not hardcode slider content permanently.
+
+## HOMEPAGE FOOD INTRODUCTION
+
+Below the hero section, introduce BIG NAME Restaurant.
+
+Use an attractive food image alongside a short description.
+
+Suggested heading:
+
+"Welcome to BIG NAME Restaurant"
+
+Supporting text:
+
+"At BIG NAME Restaurant, we bring you the rich taste of Nigerian and traditional Igbo delicacies. From delicious native soups and fresh local meals to refreshing drinks, every experience is a celebration of great food, culture and hospitality."
+
+Include an Explore Our Menu button.
+
+The administrator must be able to edit this text and replace its image.
+
+## POPULAR MEALS SECTION
+
+Display selected popular meals in attractive food cards.
+
+Each card should include:
+
+- Food image.
+- Food name.
+- Short description.
+- Price.
+- Availability status.
+- Add to Cart button.
+- View Details button.
+
+Allow the administrator to choose which meals appear in this section.
+
+## FOOD CATEGORIES SECTION
+
+Display attractive category cards for:
+
+- Native Delicacies.
+- Soups and Swallow.
+- Pepper Soup
+-
+- Soft Drinks.
+- Beer and Bar.
+
+Make every category clickable.
+
+Clicking a category should take customers to the relevant menu items.
+
+## WHY CHOOSE US SECTION
+
+Include four attractive features:
+
+- Authentic Nigerian and Igbo Cuisine.
+- Freshly Prepared Meals.
+- Quality Ingredients.
+- Excellent Customer Experience.
+
+The administrator should be able to edit these sections.
+
+## SPECIAL OFFERS SECTION
+
+Display available promotions and special offers.
+
+Examples:
+
+- Weekend Specials.
+- Family Food Combos.
+- Special Native Meal Packages.
+- Drinks and Food Combos.
+
+Only display active promotions.
+
+Allow the administrator to manage all promotions.
+
+## CUSTOMER REVIEWS PREVIEW
+
+Display selected customer reviews on the homepage.
+
+Show customer names, ratings, review text and optional pictures.
+
+Include a button to view all reviews.
+
+## EVENT CENTRE PROMOTION
+
+Because BIG NAME is also an event centre, include a section promoting the venue.
+
+Heading:
+
+"Make Your Special Moments Memorable."
+
+Description:
+
+"Looking for a welcoming venue for your special occasion? BIG NAME Restaurant, Bar & Event Centre is ready to make your celebrations memorable."
+
+Button: Make an Event Enquiry.
+
+The administrator must be able to edit this content and its images.
+
+## LOCATION AND CONTACT SECTION
+
+Display:
+
+ESUT Back Gate, Amuri Road, Agbani, Enugu State.
+
+Include:
+
+- WhatsApp contact.
+- Calling number.
+- Opening hours.
+- Google Maps location section.
+- Get Directions button.
+
+---
+
+# 5. MENU / FOOD ORDERING PAGE
+
+This is one of the most important pages.
+
+Create a complete Nigerian food menu with attractive food cards and proper categorization.
+
+IMPORTANT:
+
+The food items below should be added as initial menu entries, but their prices must remain editable by the administrator.
+
+Do not invent prices.
+
+Allow the admin to enter the actual prices before the website goes live.
+
+## CATEGORY A: NATIVE IGBO DELICACIES
+
+Include:
+
+- Nkwobi.
+- Isi Ewu.
+- Abacha.
+-
+- Palm Wine (Ukwuocha).
+- Native Rice.
+- Other Traditional Igbo Delicacies.
+
+## CATEGORY B: SOUPS AND SWALLOW
+
+Include:
+
+- Oha Soup.
+- Egusi Soup.
+- Vegetable Soup.
+- Bitterleaf Soup.
+- Ofe Aku.
+- Other available native soups.
+
+Swallow options:
+
+-
+- Garri.
+- Semo.
+- Fufu.
+
+Allow customers to select their preferred swallow when ordering applicable soups.
+
+## CATEGORY C: PEPPER SOUP
+
+Include:
+
+- Catfish Pepper Soup.
+- Goat Meat Pepper Soup.
+- Assorted Meat Pepper Soup.
+- Other Pepper Soup varieties.
+
+## CATEGORY D: RICE AND NIGERIAN MEALS
+
+Include:
+
+- Jollof Rice.
+- Fried Rice.
+- White Rice.
+- Native Rice.
+- Other Nigerian rice dishes.
+
+## CATEGORY E: PROTEINS AND GRILLS
+
+Include:
+
+- Goat Meat.
+- Chicken.
+- Fish.
+- Beef.
+- Assorted Meat.
+- Grilled Catfish.
+- Other available proteins.
+
+## CATEGORY F: DRINKS AND BEVERAGES
+
+Include:
+
+- Hollandia.
+- Exotic.
+- V-Smart.
+- Other available beverages.
+- Bottled Water.
+- Soft Drinks.
+
+## CATEGORY G: BEER AND BAR
+
+Include:
+
+- Heineken.
+- Life Beer.
+- Goldberg.
+- Other available beer brands.
+
+Alcoholic drinks must be clearly categorized and sold only in compliance with applicable age restrictions.
+
+## MENU MANAGEMENT REQUIREMENTS
+
+Every food item must have:
+
+- Food name.
+- Food description.
+- Food image.
+- Category.
+- Price in Nigerian Naira (₦).
+- Availability status.
+- Optional portion or size.
+- Optional extras.
+- Featured/popular status.
+- Creation date.
+
+Customers should be able to:
+
+- Browse meals.
+- Search for food.
+- Filter by category.
+- Sort by price.
+- View food details.
+- Select quantity.
+- Select applicable portions.
+- Select extras.
+- Add meals to cart.
+
+The menu must load from the database.
+
+The administrator must be able to add new food items and categories without modifying the code.
+
+---
+
+# 6. FOOD DETAILS PAGE
+
+When customers select a food item, show a dedicated details view.
+
+Include:
+
+- Large food image.
+- Food name.
+- Detailed description.
+- Price.
+- Available sizes or portions.
+- Available extras.
+- Quantity selector.
+- Availability information.
+- Add to Cart button.
+
+If a meal has multiple sizes, allow the admin to configure different prices for each size.
+
+Display prices clearly in Nigerian Naira.
+
+---
+
+# 7. SHOPPING CART
+
+Build a fully functional shopping cart.
+
+Customers must be able to:
+
+- Add food items.
+- Remove items.
+- Increase quantities.
+- Decrease quantities.
+- Change meal options.
+- View selected extras.
+- View individual item prices.
+- View subtotal.
+- View delivery fee.
+- Apply valid discount codes.
+- View the final amount.
+
+The cart should update automatically.
+
+Persist the cart so that refreshing the page does not unnecessarily remove selected items.
+
+Validate prices using the database when orders are submitted. Do not trust prices sent directly from the browser.
+
+---
+
+# 8. CHECKOUT SYSTEM
+
+Create a professional checkout page.
+
+Collect the following:
+
+- Customer's full name.
+- Phone number.
+- Email address (optional).
+- Delivery or pickup selection.
+- Delivery address (when delivery is selected).
+- Additional directions.
+- Order notes.
+- Preferred payment method.
+
+### DELIVERY AND PICKUP
+
+Customers must choose between:
+
+1. Home/Office Delivery.
+2. Restaurant Pickup.
+
+Delivery charges should be configurable by the administrator.
+
+The administrator should be able to create delivery zones and assign different fees where necessary.
+
+Do not invent delivery charges.
+
+Display the order summary before the customer confirms the order.
+
+---
+
+# 9. PAYMENT SYSTEM
+
+Provide TWO major payment options.
+
+## OPTION A: BANK TRANSFER
+
+Customers should be able to pay directly into the restaurant's bank account.
+
+The checkout should display:
+
+- Bank name.
+- Account name.
+- Account number.
+- Amount to transfer.
+- Order reference number.
+
+All bank details must be editable through the admin dashboard.
+
+Customers should be able to copy the account number.
+
+After making payment, customers should be able to upload their payment receipt.
+
+Payment receipt requirements:
+
+- Accept appropriate image formats.
+- Validate file size and file type.
+- Store receipts securely in Supabase Storage.
+- Associate each receipt with its order.
+- Make receipts accessible to authorized administrators only.
+
+After submitting the receipt, display:
+
+"Your payment receipt has been submitted successfully. Your payment is awaiting verification."
+
+The order should enter a pending payment verification state.
+
+The administrator must be able to:
+
+- View the payment receipt.
+- Verify payment manually.
+- Reject payment proof.
+- Add an internal payment note.
+- Mark the order as paid.
+
+Never automatically mark a bank transfer as successful just because a customer uploads a screenshot.
+
+## OPTION B: WHATSAPP ORDERING AND PAYMENT
+
+Allow customers to choose WhatsApp as their preferred ordering/payment communication method.
+
+When selected:
+
+- Create an order record.
+- Generate an order reference.
+- Generate a properly formatted WhatsApp message.
+- Redirect the customer directly to the restaurant's WhatsApp chat.
+
+Use the restaurant's WhatsApp number:
+
+08053569549
+
+Convert it to the international format when generating the WhatsApp link.
+
+The generated WhatsApp message should include:
+
+- Customer's name.
+- Order reference.
+- Ordered food items.
+- Quantities.
+- Selected options.
+- Subtotal.
+- Delivery fee.
+- Total amount.
+- Delivery or pickup choice.
+- Delivery address, when applicable.
+
+Example message:
+
+"Hello BIG NAME Restaurant, I would like to confirm my food order.
+
+Order Reference: [ORDER ID]
+
+Items:
+[ORDER DETAILS]
+
+Total: ₦[TOTAL]
+
+Payment Method: WhatsApp Payment Assistance
+
+Please provide the necessary payment instructions."
+
+Customers should be redirected directly into the WhatsApp conversation with this message prepared.
+
+Do not claim that WhatsApp payment has been completed merely because the customer opened WhatsApp.
+
+The administrator should be able to confirm payment and update the order status.
+
+---
+
+# 10. ORDER TRACKING
+
+Create an order tracking page.
+
+Customers should be able to enter their order reference and phone number to check their order status.
+
+Suggested order statuses:
+
+- Order Received.
+- Awaiting Payment.
+- Payment Under Verification.
+- Payment Confirmed.
+- Preparing Order.
+- Ready for Pickup.
+- Out for Delivery.
+- Delivered.
+- Cancelled.
+
+Show the customer a clear visual progress tracker.
+
+Only display the information associated with that particular order.
+
+Customers must not be able to access another customer's order using an order reference alone.
+
+---
+
+# 11. ABOUT US PAGE
+
+Create a dedicated About Us page.
+
+Include:
+
+- Restaurant introduction.
+- Restaurant story.
+- Mission.
+- Vision.
+- Values.
+- Commitment to authentic Nigerian cuisine.
+- Commitment to quality and hospitality.
+- Beautiful restaurant and food photographs.
+
+Use a warm and welcoming tone.
+
+Do not invent historical information about the restaurant.
+
+The administrator must be able to edit all text and images from the dashboard.
+
+---
+
+# 12. GALLERY PAGE
+
+Create a professional gallery displaying:
+
+- Food photography.
+- Restaurant environment.
+- Native dishes.
+- Drinks.
+- Events.
+- Customer experiences.
+
+Use an attractive image grid or masonry layout.
+
+Include an image lightbox so visitors can click images to view them in a larger format.
+
+The administrator must be able to:
+
+- Upload images.
+- Replace images.
+- Delete images.
+- Add image descriptions.
+- Organize images into categories.
+- Change their display order.
+
+All gallery images must be dynamically loaded from storage and the database.
+
+---
+
+# 13. CUSTOMER REVIEW SYSTEM
+
+Build a complete customer review system.
+
+Customers should be able to submit reviews through the website.
+
+Review form fields:
+
+- Customer name.
+- Star rating (1–5).
+- Review title (optional).
+- Written review.
+- Optional image upload.
+
+After submission, display:
+
+"Thank you for sharing your experience with BIG NAME Restaurant. Your review has been submitted for approval."
+
+IMPORTANT:
+
+Reviews must not appear publicly immediately.
+
+All reviews should first enter a pending approval state.
+
+The administrator must be able to:
+
+- View submitted reviews.
+- Approve reviews.
+- Reject reviews.
+- Delete reviews.
+- Feature selected reviews on the homepage.
+- Remove featured reviews.
+- Filter reviews by rating.
+- View review dates.
+
+Only approved reviews should appear publicly.
+
+Add basic spam prevention and input validation.
+
+---
+
+# 14. CONTACT US PAGE
+
+Create a complete contact page.
+
+Display:
+
+Restaurant Name: BIG NAME Restaurant, Bar & Event Centre.
+
+Location:
+ESUT Back Gate, Amuri Road, Agbani, Enugu State.
+
+WhatsApp:
+08053569549\.
+
+Phone:
+09016368147\.
+
+Include:
+
+- Click-to-call functionality.
+- Direct WhatsApp button.
+- Google Maps integration.
+- Contact form.
+- Restaurant opening hours.
+- Social media links.
+
+The contact form should collect:
+
+- Name.
+- Email.
+- Phone number (optional).
+- Subject.
+- Message.
+
+Save contact submissions in the database and make them accessible through the admin dashboard.
+
+The administrator should be able to update all contact information.
+
+---
+
+# 15. EVENT CENTRE AND RESERVATIONS
+
+Since the business also operates as an event centre, create an event enquiry section.
+
+Allow visitors to submit enquiries for:
+
+- Birthday celebrations.
+- Private gatherings.
+- Family events.
+- Meetings.
+- Other social occasions.
+
+Collect:
+
+- Customer name.
+- Phone number.
+- Email.
+- Event type.
+- Preferred date.
+- Number of guests.
+- Additional requirements.
+
+The admin should be able to view, update and respond to event enquiries.
+
+Do not automatically confirm event bookings. They must be reviewed and confirmed by the restaurant.
+
+---
+
+# 16. FLOATING WHATSAPP BUTTON
+
+Add a floating WhatsApp icon on every public-facing website page.
+
+This is a very important feature.
+
+Requirements:
+
+- Fixed position at the bottom-right corner.
+- Use an appropriate WhatsApp icon.
+- Make it visible without obstructing website content.
+- Add a subtle animation or hover effect.
+- Include an accessible label such as "Chat with us on WhatsApp".
+
+When clicked, it must open a direct WhatsApp conversation with:
+
+08053569549\.
+
+Use the correct international WhatsApp link format.
+
+The administrator should be able to update the WhatsApp number from the settings dashboard.
+
+---
+
+# 17. ADMINISTRATIVE DASHBOARD
+
+Build a powerful, modern and professional admin dashboard.
+
+Dashboard route:
+
+/admin/login
+
+The admin dashboard must be private and accessible only through secure authentication.
+
+### ADMIN AUTHENTICATION
+
+Provide:
+
+- Username field.
+- Password field.
+- Login button.
+- Show/hide password option.
+- Forgot password functionality.
+- Secure logout.
+
+There must be no public administrator registration.
+
+The first administrator account should be created through a secure setup process using environment variables or a protected server-side initialization process.
+
+Do not hardcode default administrator credentials into the frontend.
+
+Do not store passwords in plain text.
+
+Use secure authentication, protected routes and role-based access.
+
+### ADMIN DASHBOARD OVERVIEW
+
+The main dashboard should display:
+
+- Total orders.
+- Today's orders.
+- Pending orders.
+- Completed orders.
+- Total confirmed revenue.
+- Pending payment verification.
+- Total customers.
+- Total food items.
+- Popular meals.
+- Recent orders.
+- Recent customer reviews.
+
+Include useful charts and sales summaries.
+
+Only count verified payments as confirmed revenue.
+
+### ADMIN SIDEBAR NAVIGATION
+
+Create the following sections:
+
+1. Dashboard Overview.
+2. Orders Management.
+3. Food/Menu Management.
+4. Food Categories.
+5. Pricing Management.
+6. Payments and Receipts.
+7. Customers.
+8. Customer Reviews.
+9. Promotions and Discounts.
+10. Homepage Management.
+11. Slider Management.
+12. Gallery Management.
+13. About Us Management.
+14. Contact Information.
+15. Delivery Settings.
+16. Bank Account Settings.
+17. WhatsApp Settings.
+18. Event Enquiries.
+19. Contact Messages.
+20. Website Settings.
+21. Staff Management.
+22. Activity Logs.
+23. Reports and Analytics.
+24. Account Settings.
+
+Every section must be functional.
+
+---
+
+# 18. DETAILED ADMIN MANAGEMENT FEATURES
+
+## A. Orders Management
+
+Allow administrators to:
+
+- View all orders.
+- Search orders.
+- Filter by status.
+- View individual order details.
+- View customer information.
+- View ordered meals.
+- View quantities and selected options.
+- View payment methods.
+- View payment receipts.
+- Confirm payments.
+- Reject payment proof.
+- Update order status.
+- Cancel orders.
+- Add internal notes.
+
+Order status changes must be saved in the database.
+
+## B. Food Management
+
+Allow administrators to:
+
+- Add new food items.
+- Edit food details.
+- Delete food items.
+- Upload food images.
+- Replace food images.
+- Change prices.
+- Add food descriptions.
+- Assign categories.
+- Add portions and sizes.
+- Configure additional extras.
+- Mark items as available or unavailable.
+- Feature popular meals.
+- Control menu display order.
+
+When an item is unavailable, customers should not be able to order it.
+
+## C. Category Management
+
+Allow administrators to:
+
+- Create categories.
+- Rename categories.
+- Upload category images.
+- Delete categories.
+- Reorder categories.
+- Enable or disable categories.
+
+Prevent accidental deletion of categories that still contain food items without first handling those items.
+
+## D. Pricing Management
+
+The administrator must control all menu prices.
+
+Allow the admin to:
+
+- Change individual meal prices.
+- Configure portion prices.
+- Change extras pricing.
+- Set promotional prices.
+- Update beverage prices.
+- Set combo prices.
+
+All displayed prices must update automatically across the website.
+
+## E. Homepage Management
+
+The administrator must be able to control the homepage without editing code.
+
+Allow editing of:
+
+- Homepage headlines.
+- Supporting descriptions.
+- Text sections.
+- Featured meals.
+- Promotions.
+- Images.
+- Section visibility.
+- Button labels.
+- Button destinations.
+
+## F. Slider Management
+
+The administrator must have complete control over the three homepage slides.
+
+Allow:
+
+- Uploading slide images.
+- Replacing slide images.
+- Editing headlines.
+- Editing descriptions.
+- Editing button text.
+- Editing button destinations.
+- Changing slide order.
+- Enabling and disabling slides.
+
+The website must continue to display exactly three slide positions.
+
+## G. Gallery Management
+
+Allow the administrator to upload, replace, organize and delete gallery images.
+
+## H. Review Management
+
+Allow the administrator to approve, reject, feature and delete customer reviews.
+
+## I. Bank Account Management
+
+Allow the administrator to change:
+
+- Bank name.
+- Account name.
+- Account number.
+
+The checkout page must automatically display the latest saved details.
+
+## J. WhatsApp and Phone Management
+
+Allow the administrator to update:
+
+- WhatsApp number.
+- Calling number.
+- Restaurant email.
+
+Changes must automatically reflect throughout the public website.
+
+## K. Delivery Management
+
+Allow the administrator to:
+
+- Configure delivery charges.
+- Add delivery zones.
+- Edit delivery zones.
+- Enable or disable delivery.
+- Enable or disable pickup.
+- Set minimum order amounts if required.
+
+## L. Promotion Management
+
+Allow the administrator to:
+
+- Create discounts.
+- Set discount percentages.
+- Set fixed discounts.
+- Set start and expiration dates.
+- Set minimum order values.
+- Enable or disable promotions.
+
+## M. Website Content Management
+
+This is extremely important.
+
+The administrator must be able to edit all relevant text content and replace all relevant images across the public website.
+
+No important public-facing text or image should be permanently hardcoded.
+
+The dashboard should control:
+
+- Homepage content.
+- Slider content.
+- About Us content.
+- Gallery.
+- Menu descriptions.
+- Food images.
+- Contact details.
+- Reviews.
+- Promotions.
+- Event centre information.
+- Footer content.
+- Opening hours.
+- Social media links.
+
+Changes should be reflected on the public website after saving.
+
+---
+
+# 19. DATABASE AND BACKEND ARCHITECTURE
+
+Use Supabase as the backend.
+
+Use:
+
+- Supabase PostgreSQL Database.
+- Supabase Authentication.
+- Supabase Storage.
+- Supabase Row Level Security.
+
+Create a properly structured relational database.
+
+Suggested tables:
+
+1. profiles
+2. staff_roles
+3. categories
+4. menu_items
+5. menu_item_variants
+6. menu_item_extras
+7. orders
+8. order_items
+9. payments
+10. customers
+11. reviews
+12. promotions
+13. discount_codes
+14. homepage_slides
+15. website_content
+16. gallery_images
+17. delivery_zones
+18. restaurant_settings
+19. contact_messages
+20. event_enquiries
+21. order_status_history
+22. activity_logs
+
+Use appropriate foreign keys, indexes, timestamps and constraints.
+
+Implement database relationships properly.
+
+### STORAGE BUCKETS
+
+Create appropriate storage buckets for:
+
+- restaurant-logo
+- food-images
+- slider-images
+- gallery-images
+- review-images
+- payment-receipts
+
+Use appropriate storage permissions.
+
+Payment receipts must not be publicly accessible.
+
+Use signed URLs or authenticated access for private payment receipt viewing.
+
+### SECURITY
+
+Implement Row Level Security policies.
+
+Customers must not be able to:
+
+- Access another customer's private information.
+- Modify confirmed payment records.
+- Change order totals.
+- Access administrator information.
+- Upload files to unauthorized locations.
+- Approve their own reviews.
+
+Only authorized administrators should be able to manage restaurant information.
+
+Never expose Supabase service role keys in frontend code.
+
+Perform sensitive operations securely on the server side.
+
+Validate all order totals and prices against database records.
+
+---
+
+# 20. NOTIFICATIONS
+
+Implement appropriate notifications.
+
+### CUSTOMER NOTIFICATIONS
+
+Provide notifications for:
+
+- Successful order submission.
+- Payment receipt submission.
+- Payment confirmation.
+- Payment rejection.
+- Order preparation.
+- Order dispatch.
+- Order completion.
+
+Use email notifications where the customer provides an email address.
+
+Use Resend for email delivery if configured.
+
+### ADMIN NOTIFICATIONS
+
+Notify the administrator about:
+
+- New orders.
+- New payment receipts.
+- New customer reviews.
+- New contact messages.
+- New event enquiries.
+
+Provide an admin notification centre.
+
+---
+
+# 21. TECHNICAL STACK
+
+Use the following technologies:
+
+Frontend:
+
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Modern component-based architecture.
+
+Backend:
+
+- Supabase.
+- PostgreSQL.
+- Supabase Authentication.
+- Supabase Storage.
+
+Hosting:
+
+- Vercel.
+
+Code Management:
+
+- GitHub.
+
+Email:
+
+- Resend, where configured.
+
+Use React Router for routing.
+
+Use reusable components.
+
+Maintain clean and organized code.
+
+Use environment variables for all sensitive configuration.
+
+Prepare the project for deployment on Vercel.
+
+---
+
+# 22. RESPONSIVE DESIGN
+
+The website must be optimized for:
+
+- Desktop computers.
+- Laptops.
+- Tablets.
+- Android phones.
+- iPhones.
+
+Mobile experience is particularly important because many restaurant customers will place orders using their phones.
+
+On mobile:
+
+- Make food cards easy to browse.
+- Keep the cart accessible.
+- Make buttons large enough to tap.
+- Ensure the logo remains prominent.
+- Make the checkout simple.
+- Ensure the WhatsApp icon is accessible.
+- Avoid horizontal scrolling.
+- Make the admin dashboard usable on mobile.
+
+---
+
+# 23. SEO AND PERFORMANCE
+
+Implement:
+
+- Proper page titles.
+- Meta descriptions.
+- Open Graph metadata.
+- Descriptive image alt text.
+- Clean URLs.
+- Sitemap.
+- Robots.txt.
+- Structured restaurant business data where appropriate.
+- Image optimization.
+- Lazy loading.
+- Good page loading performance.
+
+Optimize the website for searches relating to Nigerian food, native Igbo meals and restaurants around Agbani, Enugu State.
+
+---
+
+# 24. IMPORTANT DEVELOPMENT REQUIREMENTS
+
+Follow these instructions carefully.
+
+1. Do not build a static mockup.
+2. Do not create buttons that do nothing.
+3. Do not use fake dashboard statistics as real business data.
+4. Do not hardcode menu prices.
+5. Do not invent bank account information.
+6. Do not invent opening hours.
+7. Do not invent restaurant history.
+8. Do not create fake customer reviews.
+9. Do not make payment verification automatic based on receipt uploads.
+10. Do not expose sensitive API keys.
+11. Do not leave the database integration incomplete.
+12. Do not leave the admin dashboard as a visual-only interface.
+13. Do not make the public website dependent on manually editing source code for ordinary content updates.
+
+Every important feature must have a working frontend, backend and database implementation.
+
+Where a third-party service requires API keys or additional configuration, build the integration properly and clearly document what needs to be configured.
+
+If an integration cannot be completed without credentials, do not pretend it is working.
+
+---
+
+# 25. INITIAL WEBSITE CONTENT
+
+Populate the website with the initial food categories and meal names provided in this prompt.
+
+Use suitable placeholder food images only where actual restaurant photographs have not yet been provided.
+
+Clearly indicate that placeholder images can be replaced from the admin dashboard.
+
+Do not invent prices.
+
+Display a clear price-unavailable state for items that have not yet received an admin-configured price.
+
+The administrator should be able to add the actual menu prices before accepting customer orders.
+
+Use the uploaded BIG NAME Restaurant logo.
+
+Use the restaurant's supplied contact details.
+
+Use the restaurant's supplied location.
+
+---
+
+# 26. FINAL EXPECTED RESULT
+
+The final product should be a professional, fully functional restaurant website for BIG NAME Restaurant, Bar & Event Centre.
+
+It must include:
+
+- Premium homepage.
+- Large restaurant logo.
+- Three-slide hero carousel.
+- Nigerian and Igbo food menu.
+- Food categories.
+- Food details.
+- Shopping cart.
+- Checkout.
+- Bank transfer payment workflow.
+- WhatsApp ordering workflow.
+- Order tracking.
+- About Us page.
+- Gallery.
+- Customer reviews.
+- Contact Us page.
+- Event enquiry section.
+- Floating WhatsApp button.
+- Secure admin login.
+- Complete admin dashboard.
+- Menu and price management.
+- Order management.
+- Payment verification.
+- Image management.
+- Website content management.
+- Customer management.
+- Review moderation.
+- Promotions.
+- Delivery settings.
+- Reports and analytics.
+- Supabase database integration.
+- Supabase Storage.
+- Secure authentication.
+- Responsive design.
+- SEO optimization.
+
+The website should be visually impressive, easy to navigate, secure and ready for real customers.
+
+## DEVELOPMENT WORKFLOW
+
+Build the project in properly organized stages.
+
+STAGE 1: Set up the application architecture, project structure, routing and design system.
+
+STAGE 2: Build the complete public-facing website.
+
+STAGE 3: Build the menu, cart, checkout and ordering system.
+
+STAGE 4: Implement bank transfer and WhatsApp ordering workflows.
+
+STAGE 5: Set up Supabase database, authentication, storage and security policies.
+
+STAGE 6: Build the complete administrative dashboard.
+
+STAGE 7: Connect every admin management feature to the public website.
+
+STAGE 8: Implement notifications, order tracking and other integrations.
+
+STAGE 9: Test all features, fix errors and optimize the application.
+
+STAGE 10: Prepare the application for GitHub and Vercel deployment.
+
+Do not stop after creating the homepage or a visual prototype.
+
+Continue until the complete application is implemented.
+
+If the project is too large to generate in one response, work in sequential development phases while preserving the existing architecture and code.
+
+Do not restart the project or remove previously implemented functionality when continuing.
+
+Before declaring the project complete, test the customer ordering journey and the administrator's management workflows from beginning to end.
+
+The final application must be a real restaurant ordering and management system, not just a restaurant landing page.
