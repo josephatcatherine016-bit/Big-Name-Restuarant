@@ -196,7 +196,7 @@ export function CheckoutPage() {
             <div>
               <p className="text-xs uppercase tracking-wider text-[#FFD700] font-semibold">Order Created</p>
               <h1 className="text-2xl sm:text-3xl font-bold text-white mt-1">
-                Reference: <span className="font-mono text-[#FFD700]">{createdOrder.order_ref}</span>
+                Reference: <span className="font-sans text-[#FFD700]">{createdOrder.order_ref}</span>
               </h1>
               <p className="text-sm text-neutral-300 mt-2">
                 Thank you, {createdOrder.customer_name}. Save your order reference and phone number to track your order status anytime.
@@ -215,7 +215,7 @@ export function CheckoutPage() {
             </div>
             <div>
               <div className="text-xs text-neutral-400">Total Amount</div>
-              <div className="font-bold text-[#FFD700] font-mono tabular-nums mt-0.5">
+              <div className="font-bold text-[#FFD700] font-sans tabular-nums mt-0.5">
                 {formatNaira(createdOrder.total_amount)}
               </div>
             </div>
@@ -240,7 +240,7 @@ export function CheckoutPage() {
                 <div>
                   <div className="text-xs text-neutral-400">Account Number</div>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-lg font-bold font-mono text-[#FFD700] tabular-nums">
+                    <span className="text-lg font-bold font-sans text-[#FFD700] tabular-nums">
                       {createdOrder.bank_details.account_number}
                     </span>
                     <button
@@ -255,7 +255,7 @@ export function CheckoutPage() {
                 </div>
                 <div>
                   <div className="text-xs text-neutral-400">Exact Amount to Transfer</div>
-                  <div className="text-lg font-bold font-mono text-white tabular-nums">
+                  <div className="text-lg font-bold font-sans text-white tabular-nums">
                     {formatNaira(createdOrder.total_amount)}
                   </div>
                 </div>
@@ -521,7 +521,7 @@ export function CheckoutPage() {
                     <p className="text-xs text-neutral-400 mt-1">
                       {bankConfigured
                         ? 'Transfer directly to BIG NAME Restaurant’s bank account and upload your transfer receipt for manual verification.'
-                        : 'Bank account details have not yet been configured in the Admin Dashboard. Use WhatsApp ordering below.'}
+                        : 'Bank transfer is currently unavailable. Please choose WhatsApp ordering below.'}
                     </p>
                   </div>
                 </div>
@@ -573,7 +573,7 @@ export function CheckoutPage() {
                         .join(' · ')}
                     </div>
                   </div>
-                  <div className="font-mono tabular-nums text-neutral-200 shrink-0">
+                  <div className="font-sans tabular-nums text-neutral-200 shrink-0">
                     {formatNaira(unit * it.quantity)}
                   </div>
                 </div>
@@ -602,11 +602,11 @@ export function CheckoutPage() {
           <div className="space-y-2 pt-3 border-t border-white/10 text-sm">
             <div className="flex justify-between text-neutral-300">
               <span>Subtotal</span>
-              <span className="font-mono tabular-nums">{formatNaira(subtotal)}</span>
+              <span className="font-sans tabular-nums">{formatNaira(subtotal)}</span>
             </div>
             <div className="flex justify-between text-neutral-300">
               <span>Delivery Fee</span>
-              <span className="font-mono tabular-nums">
+              <span className="font-sans tabular-nums">
                 {fulfillmentType === 'pickup'
                   ? '₦0 (Pickup)'
                   : selectedZone?.fee != null
@@ -617,12 +617,12 @@ export function CheckoutPage() {
             {discountAmount > 0 && (
               <div className="flex justify-between text-emerald-400">
                 <span>Discount</span>
-                <span className="font-mono tabular-nums">-{formatNaira(discountAmount)}</span>
+                <span className="font-sans tabular-nums">-{formatNaira(discountAmount)}</span>
               </div>
             )}
             <div className="flex justify-between text-lg font-bold text-white pt-3 border-t border-white/10">
               <span>Total</span>
-              <span className="text-[#FFD700] font-mono tabular-nums">{formatNaira(finalTotal)}</span>
+              <span className="text-[#FFD700] font-sans tabular-nums">{formatNaira(finalTotal)}</span>
             </div>
           </div>
 

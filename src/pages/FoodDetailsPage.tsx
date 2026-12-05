@@ -150,11 +150,11 @@ export function FoodDetailsPage() {
           <div className="pt-4 border-t border-white/10">
             {unitPrice != null ? (
               <div className="flex items-baseline gap-3">
-                <span className="text-3xl font-bold text-[#FFD700] font-mono tabular-nums">
+                <span className="text-3xl font-bold text-[#FFD700] font-sans tabular-nums">
                   {formatNaira(totalPrice)}
                 </span>
                 {quantity > 1 && (
-                  <span className="text-xs text-neutral-400 font-mono tabular-nums">
+                  <span className="text-xs text-neutral-400 font-sans tabular-nums">
                     ({formatNaira(unitPrice)} each)
                   </span>
                 )}
@@ -189,7 +189,7 @@ export function FoodDetailsPage() {
                       } ${variant.is_available !== 1 ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       <div className="text-sm font-medium">{variant.name}</div>
-                      <div className="text-xs text-[#FFD700] font-mono tabular-nums mt-0.5">
+                      <div className="text-xs text-[#FFD700] font-sans font-medium tabular-nums mt-0.5">
                         {variant.price != null ? formatNaira(variant.price) : 'Standard price'}
                       </div>
                     </button>
@@ -247,7 +247,7 @@ export function FoodDetailsPage() {
                         />
                         <span className="text-sm text-white">{extra.name}</span>
                       </div>
-                      <span className="text-xs font-mono tabular-nums text-[#FFD700]">
+                      <span className="text-xs font-sans font-medium tabular-nums text-[#FFD700]">
                         +{formatNaira(extra.price)}
                       </span>
                     </label>

@@ -172,7 +172,7 @@ export function StaffLogsAccountSection({ mode }: { mode: 'staff' | 'logs' | 'ac
               <tbody className="divide-y divide-white/10">
                 {staff.map((st) => (
                   <tr key={st.id}>
-                    <td className="py-3 px-4 font-mono text-[#FFD700]">{st.username}</td>
+                    <td className="py-3 px-4 font-sans text-[#FFD700]">{st.username}</td>
                     <td className="py-3 px-4 text-white">{st.full_name}</td>
                     <td className="py-3 px-4 text-neutral-300">{st.role_name}</td>
                     <td className="py-3 px-4">{st.is_active === 1 ? 'Active' : 'Disabled'}</td>
@@ -284,9 +284,9 @@ export function StaffLogsAccountSection({ mode }: { mode: 'staff' | 'logs' | 'ac
               <tbody className="divide-y divide-white/10">
                 {logs.map((l) => (
                   <tr key={l.id}>
-                    <td className="py-2.5 px-4 font-mono text-neutral-400">{new Date(l.created_at).toLocaleString('en-NG')}</td>
+                    <td className="py-2.5 px-4 font-sans text-neutral-400">{new Date(l.created_at).toLocaleString('en-NG')}</td>
                     <td className="py-2.5 px-4 text-white font-semibold">{l.actor_username}</td>
-                    <td className="py-2.5 px-4 font-mono text-[#FFD700]">{l.action}</td>
+                    <td className="py-2.5 px-4 font-sans text-[#FFD700]">{l.action}</td>
                     <td className="py-2.5 px-4 text-neutral-300">
                       {l.entity_type} {l.entity_id ? `#${l.entity_id}` : ''}
                     </td>

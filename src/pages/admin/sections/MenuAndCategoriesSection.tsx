@@ -318,7 +318,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                             [it.id]: { ...edit, price: e.target.value },
                           }))
                         }
-                        className="w-32 px-2.5 py-1.5 rounded bg-[#080808] border border-white/15 font-mono tabular-nums text-white"
+                        className="w-32 px-2.5 py-1.5 rounded bg-[#080808] border border-white/15 font-sans tabular-nums text-white"
                       />
                     </td>
                     <td className="py-2.5 px-4">
@@ -333,7 +333,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                             [it.id]: { ...edit, promo_price: e.target.value },
                           }))
                         }
-                        className="w-32 px-2.5 py-1.5 rounded bg-[#080808] border border-white/15 font-mono tabular-nums text-white"
+                        className="w-32 px-2.5 py-1.5 rounded bg-[#080808] border border-white/15 font-sans tabular-nums text-white"
                       />
                     </td>
                     <td className="py-2.5 px-4">
@@ -438,7 +438,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                     </div>
                   </td>
                   <td className="py-3 px-4 text-neutral-300 text-xs">{it.category_name}</td>
-                  <td className="py-3 px-4 font-mono tabular-nums text-[#FFD700]">
+                  <td className="py-3 px-4 font-sans tabular-nums text-[#FFD700]">
                     {it.price != null ? formatNaira(it.price) : <span className="text-amber-300">Not set</span>}
                   </td>
                   <td className="py-3 px-4">
@@ -551,7 +551,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                     })
                   }
                   placeholder="Leave blank if pending"
-                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-white font-mono"
+                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-white font-sans"
                 />
               </div>
               <div className="space-y-1">
@@ -566,7 +566,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                       promo_price: e.target.value === '' ? null : Number(e.target.value),
                     })
                   }
-                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-white font-mono"
+                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-white font-sans"
                 />
               </div>
               <div className="space-y-1">
@@ -575,7 +575,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                   type="number"
                   value={editingItem.sort_order ?? 0}
                   onChange={(e) => setEditingItem({ ...editingItem, sort_order: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-white font-mono"
+                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-white font-sans"
                 />
               </div>
             </div>
@@ -689,7 +689,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                       next[idx] = { ...v, price: e.target.value };
                       setEditingItem({ ...editingItem, variantsList: next });
                     }}
-                    className="w-28 px-2.5 py-1.5 rounded bg-[#141414] border border-white/15 text-xs text-white font-mono"
+                    className="w-28 px-2.5 py-1.5 rounded bg-[#141414] border border-white/15 text-xs text-white font-sans"
                   />
                   <button
                     type="button"
@@ -747,7 +747,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                       next[idx] = { ...ex, price: e.target.value };
                       setEditingItem({ ...editingItem, extrasList: next });
                     }}
-                    className="w-28 px-2.5 py-1.5 rounded bg-[#141414] border border-white/15 text-xs text-white font-mono"
+                    className="w-28 px-2.5 py-1.5 rounded bg-[#141414] border border-white/15 text-xs text-white font-sans"
                   />
                   <button
                     type="button"

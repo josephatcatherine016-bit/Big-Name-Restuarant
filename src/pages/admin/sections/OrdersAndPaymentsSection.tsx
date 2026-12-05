@@ -231,10 +231,10 @@ export function OrdersAndPaymentsSection({ mode }: { mode: 'orders' | 'payments'
             ) : (
               orders.map((ord) => (
                 <tr key={ord.id} className="hover:bg-white/[0.02]">
-                  <td className="py-3 px-4 font-mono font-semibold text-[#FFD700]">{ord.order_ref}</td>
+                  <td className="py-3 px-4 font-sans font-semibold text-[#FFD700]">{ord.order_ref}</td>
                   <td className="py-3 px-4">
                     <div className="font-medium text-white">{ord.customer_name}</div>
-                    <div className="text-xs text-neutral-400 font-mono">{ord.customer_phone}</div>
+                    <div className="text-xs text-neutral-400 font-sans">{ord.customer_phone}</div>
                   </td>
                   <td className="py-3 px-4 capitalize text-neutral-300">
                     {ord.payment_method.replace('_', ' ')}
@@ -254,7 +254,7 @@ export function OrdersAndPaymentsSection({ mode }: { mode: 'orders' | 'payments'
                     </span>
                   </td>
                   <td className="py-3 px-4 text-neutral-200">{ord.order_status}</td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-white">
+                  <td className="py-3 px-4 text-right font-sans tabular-nums font-semibold text-white">
                     {formatNaira(ord.total_amount)}
                   </td>
                   <td className="py-3 px-4 text-right">
@@ -281,7 +281,7 @@ export function OrdersAndPaymentsSection({ mode }: { mode: 'orders' | 'payments'
             <div className="flex items-start justify-between border-b border-white/10 pb-4">
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  Order <span className="font-mono text-[#FFD700]">{detail.order.order_ref}</span>
+                  Order <span className="font-sans text-[#FFD700]">{detail.order.order_ref}</span>
                 </h2>
                 <p className="text-xs text-neutral-400 mt-0.5">
                   Placed {new Date(detail.order.created_at).toLocaleString('en-NG')}
@@ -306,7 +306,7 @@ export function OrdersAndPaymentsSection({ mode }: { mode: 'orders' | 'payments'
               <div className="space-y-2">
                 <h3 className="font-semibold text-white">Customer &amp; Delivery</h3>
                 <p className="text-neutral-300">Name: {detail.order.customer_name}</p>
-                <p className="text-neutral-300 font-mono">Phone: {detail.order.customer_phone}</p>
+                <p className="text-neutral-300 font-sans">Phone: {detail.order.customer_phone}</p>
                 {detail.order.customer_email && (
                   <p className="text-neutral-300">Email: {detail.order.customer_email}</p>
                 )}
@@ -382,13 +382,13 @@ export function OrdersAndPaymentsSection({ mode }: { mode: 'orders' | 'payments'
                         <span className="text-neutral-400"> · Extras: {extrasList.map((e) => e.name).join(', ')}</span>
                       )}
                     </div>
-                    <span className="font-mono tabular-nums text-white">{formatNaira(it.line_total)}</span>
+                    <span className="font-sans tabular-nums text-white">{formatNaira(it.line_total)}</span>
                   </div>
                 );
               })}
               <div className="pt-2 flex justify-between font-bold text-[#FFD700]">
                 <span>Total Amount</span>
-                <span className="font-mono tabular-nums">{formatNaira(detail.order.total_amount)}</span>
+                <span className="font-sans tabular-nums">{formatNaira(detail.order.total_amount)}</span>
               </div>
             </div>
 
@@ -398,7 +398,7 @@ export function OrdersAndPaymentsSection({ mode }: { mode: 'orders' | 'payments'
                 <h3 className="font-semibold text-white">
                   Payment Verification ({detail.order.payment_method.replace('_', ' ')})
                 </h3>
-                <span className="text-xs font-mono uppercase text-[#FFD700]">
+                <span className="text-xs font-sans uppercase text-[#FFD700]">
                   {detail.order.payment_status.replace('_', ' ')}
                 </span>
               </div>

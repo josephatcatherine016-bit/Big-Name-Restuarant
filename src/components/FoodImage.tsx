@@ -24,7 +24,7 @@ export function FoodImage({ src, alt, className = 'w-full h-full object-cover', 
         <span className="text-xs font-medium text-neutral-300 line-clamp-2 max-w-[180px]">
           {fallbackLabel || alt}
         </span>
-        <span className="text-[11px] text-neutral-500 mt-1">Photo replaceable via Admin</span>
+        <span className="text-[11px] text-neutral-500 mt-1">BIG NAME Kitchen &amp; Bar</span>
       </div>
     );
   }

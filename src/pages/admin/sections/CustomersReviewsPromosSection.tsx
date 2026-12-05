@@ -194,10 +194,10 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                   customers.map((c) => (
                     <tr key={c.id}>
                       <td className="py-3 px-4 font-medium text-white">{c.full_name}</td>
-                      <td className="py-3 px-4 font-mono text-neutral-300">{c.phone}</td>
+                      <td className="py-3 px-4 font-sans text-neutral-300">{c.phone}</td>
                       <td className="py-3 px-4 text-neutral-400">{c.email || '—'}</td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums">{c.total_orders}</td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#FFD700]">
+                      <td className="py-3 px-4 text-right font-sans tabular-nums">{c.total_orders}</td>
+                      <td className="py-3 px-4 text-right font-sans tabular-nums text-[#FFD700]">
                         {formatNaira(c.total_spent)}
                       </td>
                       <td className="py-3 px-4 text-right">
@@ -229,10 +229,10 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                   {customerHistory.orders.map((o) => (
                     <div key={o.id} className="p-3 rounded bg-[#080808] border border-white/10 flex justify-between">
                       <div>
-                        <div className="font-mono text-[#FFD700]">{o.order_ref}</div>
+                        <div className="font-sans text-[#FFD700]">{o.order_ref}</div>
                         <div className="text-neutral-400">{o.order_status}</div>
                       </div>
-                      <div className="font-mono text-white">{formatNaira(o.total_amount)}</div>
+                      <div className="font-sans text-white">{formatNaira(o.total_amount)}</div>
                     </div>
                   ))}
                 </div>
@@ -470,12 +470,12 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                 ) : (
                   discounts.map((d) => (
                     <tr key={d.id}>
-                      <td className="py-3 px-4 font-mono font-bold text-[#FFD700]">{d.code}</td>
-                      <td className="py-3 px-4 font-mono">
+                      <td className="py-3 px-4 font-sans font-bold text-[#FFD700]">{d.code}</td>
+                      <td className="py-3 px-4 font-sans">
                         {d.discount_type === 'percentage' ? `${d.discount_value}%` : formatNaira(d.discount_value)}
                       </td>
-                      <td className="py-3 px-4 font-mono">{formatNaira(d.min_order_amount)}</td>
-                      <td className="py-3 px-4 font-mono">{d.usage_count}</td>
+                      <td className="py-3 px-4 font-sans">{formatNaira(d.min_order_amount)}</td>
+                      <td className="py-3 px-4 font-sans">{d.usage_count}</td>
                       <td className="py-3 px-4">{d.is_active === 1 ? 'Active' : 'Disabled'}</td>
                       <td className="py-3 px-4 text-right space-x-2">
                         <button
@@ -623,7 +623,7 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                   placeholder="Code (e.g. AGBANI10)"
                   value={discountForm.code}
                   onChange={(e) => setDiscountForm({ ...discountForm, code: e.target.value.toUpperCase() })}
-                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-sm text-white font-mono uppercase"
+                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-sm text-white font-sans uppercase"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
@@ -643,7 +643,7 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                     placeholder="Value"
                     value={discountForm.discount_value}
                     onChange={(e) => setDiscountForm({ ...discountForm, discount_value: e.target.value })}
-                    className="px-3 py-2 rounded bg-[#080808] border border-white/15 text-xs text-white font-mono"
+                    className="px-3 py-2 rounded bg-[#080808] border border-white/15 text-xs text-white font-sans"
                   />
                 </div>
                 <input
@@ -652,7 +652,7 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                   placeholder="Minimum order amount (₦)"
                   value={discountForm.min_order_amount}
                   onChange={(e) => setDiscountForm({ ...discountForm, min_order_amount: e.target.value })}
-                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-xs text-white font-mono"
+                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-xs text-white font-sans"
                 />
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>

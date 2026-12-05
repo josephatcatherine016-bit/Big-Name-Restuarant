@@ -162,7 +162,7 @@ export function SettingsAndOperationsSection({
                 value={settings.bank_account_number ?? ''}
                 onChange={(e) => setSettings({ ...settings, bank_account_number: e.target.value })}
                 placeholder="10-digit NUBAN account number"
-                className="w-full mt-1 px-3.5 py-2.5 rounded-lg bg-[#080808] border border-white/15 text-white font-mono"
+                className="w-full mt-1 px-3.5 py-2.5 rounded-lg bg-[#080808] border border-white/15 text-white font-sans"
               />
             </div>
             <button
@@ -192,7 +192,7 @@ export function SettingsAndOperationsSection({
                 type="text"
                 value={settings.whatsapp_number ?? ''}
                 onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })}
-                className="w-full mt-1 px-3.5 py-2.5 rounded-lg bg-[#080808] border border-white/15 text-white font-mono"
+                className="w-full mt-1 px-3.5 py-2.5 rounded-lg bg-[#080808] border border-white/15 text-white font-sans"
               />
             </div>
             <div>
@@ -201,7 +201,7 @@ export function SettingsAndOperationsSection({
                 type="text"
                 value={settings.calling_number ?? ''}
                 onChange={(e) => setSettings({ ...settings, calling_number: e.target.value })}
-                className="w-full mt-1 px-3.5 py-2.5 rounded-lg bg-[#080808] border border-white/15 text-white font-mono"
+                className="w-full mt-1 px-3.5 py-2.5 rounded-lg bg-[#080808] border border-white/15 text-white font-sans"
               />
             </div>
             <div>
@@ -282,7 +282,7 @@ export function SettingsAndOperationsSection({
                 min={0}
                 value={settings.min_order_amount ?? '0'}
                 onChange={(e) => setSettings({ ...settings, min_order_amount: e.target.value })}
-                className="w-full mt-1 px-3 py-2 rounded-lg bg-[#080808] border border-white/15 text-sm text-white font-mono"
+                className="w-full mt-1 px-3 py-2 rounded-lg bg-[#080808] border border-white/15 text-sm text-white font-sans"
               />
             </div>
             <button
@@ -330,7 +330,7 @@ export function SettingsAndOperationsSection({
                 {zones.map((z) => (
                   <tr key={z.id}>
                     <td className="py-3 px-4 font-medium text-white">{z.name}</td>
-                    <td className="py-3 px-4 font-mono text-[#FFD700]">
+                    <td className="py-3 px-4 font-sans text-[#FFD700]">
                       {z.fee != null ? formatNaira(z.fee) : 'Not set'}
                     </td>
                     <td className="py-3 px-4 text-neutral-400">{z.estimated_time || '—'}</td>
@@ -388,7 +388,7 @@ export function SettingsAndOperationsSection({
                   placeholder="Delivery Fee in ₦ (optional)"
                   value={zoneForm.fee}
                   onChange={(e) => setZoneForm({ ...zoneForm, fee: e.target.value })}
-                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-sm text-white font-mono"
+                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-sm text-white font-sans"
                 />
                 <input
                   type="text"

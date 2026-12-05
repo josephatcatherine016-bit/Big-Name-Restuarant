@@ -129,7 +129,7 @@ export function HomePage() {
                       <p className="text-xs sm:text-sm font-medium tracking-wider uppercase text-[#FFD700]">
                         ESUT Back Gate · Agbani, Enugu State
                       </p>
-                      <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white leading-[1.1] text-balance">
+                      <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-bold text-white leading-[1.1] tracking-tight text-balance">
                         {slide.headline}
                       </h1>
                       <p className="text-base sm:text-lg text-neutral-200 leading-relaxed max-w-xl">
@@ -343,7 +343,7 @@ export function HomePage() {
                         {promo.promo_type}
                         {promo.badge_text ? ` · ${promo.badge_text}` : ''}
                       </p>
-                      <h3 className="text-xl font-bold text-white">{promo.title}</h3>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">{promo.title}</h3>
                       <p className="mt-2 text-sm text-neutral-300 leading-relaxed">{promo.description}</p>
                     </div>
                     <Link
@@ -376,8 +376,8 @@ export function HomePage() {
                 key={feat.num}
                 className="p-6 rounded-xl bg-[#111111] border border-white/10 space-y-3"
               >
-                <span className="text-sm font-mono font-semibold text-[#FFD700]">{feat.num}.</span>
-                <h3 className="text-lg font-semibold text-white">{feat.title}</h3>
+                <span className="text-xs font-sans font-semibold tracking-wider text-[#FFD700]">{feat.num}.</span>
+                <h3 className="font-display text-lg font-semibold text-white leading-snug">{feat.title}</h3>
                 <p className="text-sm text-neutral-400 leading-relaxed">{feat.desc}</p>
               </div>
             ))}
@@ -445,7 +445,7 @@ export function HomePage() {
           {approvedReviews.length === 0 ? (
             <div className="p-8 rounded-xl bg-[#111111] border border-white/10 text-center space-y-4">
               <Utensils className="w-8 h-8 text-[#FFD700] mx-auto" />
-              <h3 className="text-xl font-semibold text-white">Share Your Experience With Us</h3>
+              <h3 className="font-display text-2xl font-semibold text-white">Share Your Experience With Us</h3>
               <p className="text-sm text-neutral-400 max-w-lg mx-auto">
                 No public guest reviews have been approved yet. Dined with us recently or ordered a meal? Be the first to share your honest review.
               </p>
@@ -518,7 +518,7 @@ export function HomePage() {
                       href={getWhatsAppHref('Hello BIG NAME Restaurant, I would like to enquire about your menu.')}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#FFD700] hover:underline font-mono tabular-nums"
+                      className="text-[#FFD700] hover:underline font-sans tabular-nums font-medium"
                     >
                       {whatsappNumber}
                     </a>
@@ -529,7 +529,7 @@ export function HomePage() {
                   <Phone className="w-5 h-5 text-[#FFD700] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold text-white">Direct Call Line</div>
-                    <a href={`tel:${callingNumber}`} className="text-[#FFD700] hover:underline font-mono tabular-nums">
+                    <a href={`tel:${callingNumber}`} className="text-[#FFD700] hover:underline font-sans tabular-nums font-medium">
                       {callingNumber}
                     </a>
                   </div>
@@ -570,7 +570,7 @@ export function HomePage() {
                 <div className="text-xs font-semibold uppercase tracking-wider text-[#FFD700]">
                   Directions Landmark
                 </div>
-                <h3 className="text-2xl font-bold text-white">ESUT Back Gate, Amuri Road</h3>
+                <h3 className="font-display text-2xl font-bold text-white">ESUT Back Gate, Amuri Road</h3>
                 <p className="text-sm text-neutral-400 leading-relaxed">
                   Conveniently situated right along Amuri Road by the ESUT Back Gate in Agbani, Enugu State — easily accessible for dine-in guests, campus visitors, pickup orders, and event celebrations.
                 </p>

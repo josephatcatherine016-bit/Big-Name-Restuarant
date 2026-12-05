@@ -2,8 +2,8 @@
 
 @theme {
   --font-display: "Playfair Display", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Poppins", system-ui, -apple-system, sans-serif;
+  --font-mono: "Poppins", system-ui, -apple-system, sans-serif;
   --color-obsidian: #080808;
   --color-charcoal: #111111;
   --color-surface: #171717;
@@ -18,10 +18,24 @@
     background-color: #080808;
     color: #ffffff;
     scroll-behavior: smooth;
+    line-height: 1.6;
   }
 
-  h1, h2, h3, .font-display {
+  body, button, input, select, textarea {
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  h1 {
+    line-height: 1.12;
+  }
+
+  h2 {
+    line-height: 1.2;
   }
 }
 

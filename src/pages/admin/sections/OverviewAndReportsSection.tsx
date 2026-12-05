@@ -138,7 +138,7 @@ export function OverviewAndReportsSection({ mode }: { mode: 'overview' | 'report
           >
             <div className="text-xs text-neutral-400">{card.label}</div>
             <div
-              className={`text-2xl font-bold font-mono tabular-nums ${
+              className={`text-2xl font-bold font-sans tabular-nums ${
                 card.highlight ? 'text-[#FFD700]' : 'text-white'
               }`}
             >
@@ -168,7 +168,7 @@ export function OverviewAndReportsSection({ mode }: { mode: 'overview' | 'report
                       className="w-full rounded-t bg-[#FFD700]/80 hover:bg-[#FFD700] transition-colors"
                     />
                   </div>
-                  <span className="text-[10px] font-mono text-neutral-400 truncate max-w-full">
+                  <span className="text-[10px] font-sans text-neutral-400 truncate max-w-full">
                     {d.day.slice(5)}
                   </span>
                 </div>
@@ -189,7 +189,7 @@ export function OverviewAndReportsSection({ mode }: { mode: 'overview' | 'report
               {data.popularMeals.map((m) => (
                 <div key={m.item_name} className="py-2.5 flex items-center justify-between gap-4">
                   <span className="text-white font-medium truncate">{m.item_name}</span>
-                  <div className="flex items-center gap-4 shrink-0 font-mono tabular-nums text-xs">
+                  <div className="flex items-center gap-4 shrink-0 font-sans tabular-nums text-xs">
                     <span className="text-neutral-400">{m.total_qty} sold</span>
                     <span className="text-[#FFD700] font-semibold">{formatNaira(m.total_sales)}</span>
                   </div>
@@ -211,7 +211,7 @@ export function OverviewAndReportsSection({ mode }: { mode: 'overview' | 'report
                   <span className="text-neutral-300 capitalize">
                     {p.payment_method.replace('_', ' ')} ({p.count})
                   </span>
-                  <span className="font-mono tabular-nums text-[#FFD700]">{formatNaira(p.total)}</span>
+                  <span className="font-sans tabular-nums text-[#FFD700]">{formatNaira(p.total)}</span>
                 </div>
               ))
             )}
@@ -219,7 +219,7 @@ export function OverviewAndReportsSection({ mode }: { mode: 'overview' | 'report
               {data.statusBreakdown.map((s) => (
                 <div key={s.order_status} className="flex justify-between">
                   <span>{s.order_status}</span>
-                  <span className="font-mono tabular-nums text-white">{s.count}</span>
+                  <span className="font-sans tabular-nums text-white">{s.count}</span>
                 </div>
               ))}
             </div>
@@ -244,11 +244,11 @@ export function OverviewAndReportsSection({ mode }: { mode: 'overview' | 'report
                 {data.recentOrders.map((o) => (
                   <div key={o.id} className="py-2.5 flex items-center justify-between gap-2">
                     <div>
-                      <div className="font-mono font-semibold text-white">{o.order_ref}</div>
+                      <div className="font-sans font-semibold text-white">{o.order_ref}</div>
                       <div className="text-neutral-400">{o.customer_name}</div>
                     </div>
                     <div className="text-right">
-                      <div className="font-mono text-[#FFD700]">{formatNaira(o.total_amount)}</div>
+                      <div className="font-sans text-[#FFD700]">{formatNaira(o.total_amount)}</div>
                       <div className="text-neutral-400">{o.order_status}</div>
                     </div>
                   </div>

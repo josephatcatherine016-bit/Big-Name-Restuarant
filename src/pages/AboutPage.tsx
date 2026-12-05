@@ -52,20 +52,20 @@ export function AboutPage() {
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-7 rounded-xl bg-[#111111] border border-white/10 space-y-3">
-          <p className="text-xs font-mono text-[#FFD700]">01 · Mission</p>
-          <h3 className="text-xl font-bold text-white">Our Mission</h3>
+          <p className="text-xs font-sans font-semibold tracking-wider uppercase text-[#FFD700]">01 · Mission</p>
+          <h3 className="font-display text-xl font-bold text-white">Our Mission</h3>
           <p className="text-sm text-neutral-300 leading-relaxed">{getContent('about_mission')}</p>
         </div>
 
         <div className="p-7 rounded-xl bg-[#111111] border border-white/10 space-y-3">
-          <p className="text-xs font-mono text-[#FFD700]">02 · Vision</p>
-          <h3 className="text-xl font-bold text-white">Our Vision</h3>
+          <p className="text-xs font-sans font-semibold tracking-wider uppercase text-[#FFD700]">02 · Vision</p>
+          <h3 className="font-display text-xl font-bold text-white">Our Vision</h3>
           <p className="text-sm text-neutral-300 leading-relaxed">{getContent('about_vision')}</p>
         </div>
 
         <div className="p-7 rounded-xl bg-[#111111] border border-white/10 space-y-3">
-          <p className="text-xs font-mono text-[#FFD700]">03 · Values</p>
-          <h3 className="text-xl font-bold text-white">Our Values</h3>
+          <p className="text-xs font-sans font-semibold tracking-wider uppercase text-[#FFD700]">03 · Values</p>
+          <h3 className="font-display text-xl font-bold text-white">Our Values</h3>
           <p className="text-sm text-neutral-300 leading-relaxed">{getContent('about_values')}</p>
         </div>
       </section>

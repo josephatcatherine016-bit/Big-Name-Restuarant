@@ -80,7 +80,7 @@ export function ContactPage() {
                   href={getWhatsAppHref('Hello BIG NAME Restaurant, I would like to make an enquiry.')}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#FFD700] hover:underline font-mono tabular-nums"
+                  className="text-[#FFD700] hover:underline font-sans tabular-nums font-medium"
                 >
                   {whatsappNumber}
                 </a>
@@ -91,7 +91,7 @@ export function ContactPage() {
               <Phone className="w-5 h-5 text-[#FFD700] shrink-0 mt-0.5" />
               <div>
                 <div className="font-semibold text-white">Calling Number</div>
-                <a href={`tel:${callingNumber}`} className="text-[#FFD700] hover:underline font-mono tabular-nums">
+                <a href={`tel:${callingNumber}`} className="text-[#FFD700] hover:underline font-sans tabular-nums font-medium">
                   {callingNumber}
                 </a>
               </div>

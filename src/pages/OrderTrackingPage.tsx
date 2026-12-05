@@ -135,7 +135,7 @@ export function OrderTrackingPage() {
             value={orderRef}
             onChange={(e) => setOrderRef(e.target.value)}
             placeholder="e.g. BN-A1B2C3"
-            className="w-full px-3.5 py-2.5 rounded-lg bg-[#080808] border border-white/15 text-sm text-white uppercase font-mono focus:outline-none focus:border-[#FFD700]"
+            className="w-full px-3.5 py-2.5 rounded-lg bg-[#080808] border border-white/15 text-sm text-white uppercase font-sans focus:outline-none focus:border-[#FFD700]"
           />
         </div>
         <div className="sm:col-span-4 space-y-1.5">
@@ -171,7 +171,7 @@ export function OrderTrackingPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
               <div>
                 <div className="text-xs text-neutral-400">Order Reference</div>
-                <div className="text-2xl font-bold font-mono text-[#FFD700]">{result.order.order_ref}</div>
+                <div className="text-2xl font-bold font-sans text-[#FFD700]">{result.order.order_ref}</div>
               </div>
               <div className="text-left sm:text-right">
                 <div className="text-xs text-neutral-400">Current Status</div>
@@ -255,12 +255,12 @@ export function OrderTrackingPage() {
                         {it.variant_name ? ` (${it.variant_name})` : ''}
                         {it.swallow_choice ? ` · ${it.swallow_choice}` : ''}
                       </span>
-                      <span className="font-mono tabular-nums text-white">{formatNaira(it.line_total)}</span>
+                      <span className="font-sans tabular-nums text-white">{formatNaira(it.line_total)}</span>
                     </div>
                   ))}
                   <div className="pt-2 flex justify-between font-bold text-[#FFD700]">
                     <span>Total Paid / Due</span>
-                    <span className="font-mono tabular-nums">{formatNaira(result.order.total_amount)}</span>
+                    <span className="font-sans tabular-nums">{formatNaira(result.order.total_amount)}</span>
                   </div>
                 </div>
               </div>
@@ -272,7 +272,7 @@ export function OrderTrackingPage() {
                     <div key={i} className="p-3 rounded-lg bg-[#080808] border border-white/10">
                       <div className="flex justify-between font-semibold text-white">
                         <span>{h.status}</span>
-                        <span className="text-neutral-500 font-mono">
+                        <span className="text-neutral-500 font-sans tabular-nums">
                           {new Date(h.created_at).toLocaleString('en-NG')}
                         </span>
                       </div>

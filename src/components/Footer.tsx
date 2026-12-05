@@ -67,7 +67,7 @@ export function Footer() {
 
           {/* Explore Links */}
           <div>
-            <h3 className="text-base font-semibold text-white mb-4">Explore</h3>
+            <h3 className="font-display text-lg font-semibold text-white mb-4 tracking-tight">Explore</h3>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link to="/menu" className="hover:text-[#FFD700] transition-colors">
@@ -104,7 +104,7 @@ export function Footer() {
 
           {/* Visit & Hours */}
           <div>
-            <h3 className="text-base font-semibold text-white mb-4">Location &amp; Hours</h3>
+            <h3 className="font-display text-lg font-semibold text-white mb-4 tracking-tight">Location &amp; Hours</h3>
             <div className="space-y-3 text-sm text-neutral-400">
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#FFD700] shrink-0 mt-0.5" />
@@ -115,7 +115,7 @@ export function Footer() {
                 <span>
                   {openingHours
                     ? openingHours
-                    : 'Opening hours available via WhatsApp or call. (Admins can configure hours in Dashboard.)'}
+                    : 'Opening hours available via WhatsApp or direct call.'}
                 </span>
               </div>
             </div>
@@ -123,7 +123,7 @@ export function Footer() {
 
           {/* Direct Contact */}
           <div>
-            <h3 className="text-base font-semibold text-white mb-4">Contact &amp; Orders</h3>
+            <h3 className="font-display text-lg font-semibold text-white mb-4 tracking-tight">Contact &amp; Orders</h3>
             <div className="space-y-3 text-sm">
               <a
                 href={`tel:${callingNumber}`}
@@ -167,11 +167,7 @@ export function Footer() {
             © {new Date().getFullYear()} BIG NAME Restaurant, Bar &amp; Event Centre. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
-            <span>Agbani, Enugu State</span>
-            <span aria-hidden="true">·</span>
-            <Link to="/admin/login" className="hover:text-[#FFD700] transition-colors">
-              Staff &amp; Admin Portal
-            </Link>
+            <span>ESUT Back Gate · Agbani, Enugu State</span>
           </div>
         </div>
       </div>

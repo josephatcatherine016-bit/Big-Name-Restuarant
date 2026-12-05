@@ -68,7 +68,7 @@ export function MenuCard({ item }: MenuCardProps) {
         </div>
 
         <Link to={`/menu/${item.slug}`} className="block">
-          <h3 className="text-lg font-semibold text-white group-hover:text-[#FFD700] transition-colors line-clamp-1">
+          <h3 className="font-sans text-lg font-semibold text-white group-hover:text-[#FFD700] transition-colors line-clamp-1 leading-snug">
             {item.name}
           </h3>
         </Link>
@@ -81,11 +81,11 @@ export function MenuCard({ item }: MenuCardProps) {
           <div>
             {activePrice != null ? (
               <div className="flex items-baseline gap-2">
-                <span className="text-lg font-bold text-[#FFD700] font-mono tabular-nums">
+                <span className="text-lg font-bold text-[#FFD700] font-sans tabular-nums">
                   {formatNaira(activePrice)}
                 </span>
                 {item.promo_price != null && item.price != null && item.promo_price < item.price && (
-                  <span className="text-xs text-neutral-500 line-through font-mono tabular-nums">
+                  <span className="text-xs text-neutral-500 line-through font-sans tabular-nums">
                     {formatNaira(item.price)}
                   </span>
                 )}

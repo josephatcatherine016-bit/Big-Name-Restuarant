@@ -265,7 +265,7 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
                               prev.map((s) => (s.id === slide.id ? { ...s, button_link: e.target.value } : s))
                             )
                           }
-                          className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-white font-mono text-xs"
+                          className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-white font-sans text-xs"
                         />
                       </div>
                     </div>

@@ -91,7 +91,7 @@ export function CartPage() {
                         <Link to={`/menu/${item.slug}`} className="text-lg font-semibold text-white hover:text-[#FFD700]">
                           {item.name}
                         </Link>
-                        <div className="text-xs text-neutral-400 mt-0.5 font-mono tabular-nums">
+                        <div className="text-xs text-neutral-400 mt-0.5 font-sans tabular-nums">
                           Unit: {formatNaira(unitTotal)}
                         </div>
                       </div>
@@ -151,7 +151,7 @@ export function CartPage() {
                         </button>
                       </div>
 
-                      <span className="text-lg font-bold text-[#FFD700] font-mono tabular-nums">
+                      <span className="text-lg font-bold text-[#FFD700] font-sans tabular-nums">
                         {formatNaira(lineTotal)}
                       </span>
                     </div>
@@ -196,12 +196,12 @@ export function CartPage() {
             <div className="space-y-2.5 pt-3 border-t border-white/10 text-sm">
               <div className="flex justify-between text-neutral-300">
                 <span>Subtotal</span>
-                <span className="font-mono tabular-nums">{formatNaira(subtotal)}</span>
+                <span className="font-sans tabular-nums">{formatNaira(subtotal)}</span>
               </div>
               {couponResult && (
                 <div className="flex justify-between text-emerald-400">
                   <span>Discount ({couponResult.code})</span>
-                  <span className="font-mono tabular-nums">-{formatNaira(couponResult.discount_amount)}</span>
+                  <span className="font-sans tabular-nums">-{formatNaira(couponResult.discount_amount)}</span>
                 </div>
               )}
               <div className="flex justify-between text-neutral-400">
@@ -210,7 +210,7 @@ export function CartPage() {
               </div>
               <div className="flex justify-between text-base font-bold text-white pt-3 border-t border-white/10">
                 <span>Estimated Total</span>
-                <span className="text-[#FFD700] font-mono tabular-nums">{formatNaira(estimatedTotal)}</span>
+                <span className="text-[#FFD700] font-sans tabular-nums">{formatNaira(estimatedTotal)}</span>
               </div>
             </div>
 
