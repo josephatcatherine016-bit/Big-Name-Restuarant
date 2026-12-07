@@ -33,7 +33,7 @@ import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useStorefront } from '../../context/StorefrontContext';
 
 export const ADMIN_NAV_ITEMS = [
-  { path: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+  { path: 'dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
   { path: 'orders', label: 'Orders Management', icon: ShoppingBag },
   { path: 'menu', label: 'Food / Menu Management', icon: UtensilsCrossed },
   { path: 'categories', label: 'Food Categories', icon: FolderTree },
@@ -70,7 +70,7 @@ interface AdminNotification {
 }
 
 export function AdminLayout() {
-  const { token, user, logout, adminFetch } = useAdminAuth();
+  const { user, checkingSession, logout, adminFetch } = useAdminAuth();
   const { getSetting } = useStorefront();
   const navigate = useNavigate();
   const location = useLocation();
@@ -81,7 +81,7 @@ export function AdminLayout() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   const loadNotifications = useCallback(async () => {
-    if (!token) return;
+    if (!user) return;
     try {
       const res = await adminFetch('/api/admin/notifications');
       if (res.ok) {
@@ -92,7 +92,7 @@ export function AdminLayout() {
     } catch {
       // Ignore polling error
     }
-  }, [token, adminFetch]);
+  }, [user, adminFetch]);
 
   useEffect(() => {
     void loadNotifications();
@@ -100,12 +100,23 @@ export function AdminLayout() {
     return () => window.clearInterval(timer);
   }, [loadNotifications]);
 
-  if (!token || !user) {
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-[#080808] text-neutral-300 flex items-center justify-center p-6 text-sm">
+        Verifying administrator session...
+      </div>
+    );
+  }
+
+  if (!user) {
     return <Navigate to="/admin/login" replace />;
   }
 
-  const currentSlug = location.pathname.split('/').pop() || 'overview';
-  const currentTitle = ADMIN_NAV_ITEMS.find((i) => i.path === currentSlug)?.label || 'Dashboard';
+  const currentSlug = location.pathname.split('/').pop() || 'dashboard';
+  const currentTitle =
+    currentSlug === 'overview' || currentSlug === 'dashboard'
+      ? 'Dashboard Overview'
+      : ADMIN_NAV_ITEMS.find((i) => i.path === currentSlug)?.label || 'Dashboard';
 
   const markAllRead = async () => {
     await adminFetch('/api/admin/notifications/read', {
@@ -124,7 +135,7 @@ export function AdminLayout() {
   const SidebarContent = (
     <div className="flex flex-col h-full bg-[#0b0b0b] border-r border-white/10">
       <div className="p-4 border-b border-white/10 flex items-center justify-between">
-        <Link to="/admin/overview" onClick={() => setSidebarOpen(false)}>
+        <Link to="/admin/dashboard" onClick={() => setSidebarOpen(false)}>
           <img
             src={logoUrl}
             alt="BIG NAME Admin"

@@ -322,7 +322,7 @@ INSERT INTO storage.buckets (id, name, public)
 VALUES ('receipts', 'receipts', false)
 ON CONFLICT (id) DO NOTHING;
 
--- Enable Row Level Security (Express backend accesses via SUPABASE_SERVICE_ROLE_KEY)
+-- Enable Row Level Security & Explicit Policies
 ALTER TABLE public.staff_roles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_sessions ENABLE ROW LEVEL SECURITY;
@@ -348,6 +348,168 @@ ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.event_enquiries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_notifications ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE FUNCTION public.is_active_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    JOIN public.staff_roles r ON r.id = p.role_id
+    WHERE p.auth_user_id = auth.uid()
+      AND p.is_active = 1
+  );
+$$;
+
+-- Public storefront read policies (active/approved public content only)
+DROP POLICY IF EXISTS "Public read active categories" ON public.categories;
+CREATE POLICY "Public read active categories" ON public.categories
+  FOR SELECT TO anon, authenticated USING (is_active = 1);
+
+DROP POLICY IF EXISTS "Public read available menu_items" ON public.menu_items;
+CREATE POLICY "Public read available menu_items" ON public.menu_items
+  FOR SELECT TO anon, authenticated USING (is_available = 1);
+
+DROP POLICY IF EXISTS "Public read available menu_item_variants" ON public.menu_item_variants;
+CREATE POLICY "Public read available menu_item_variants" ON public.menu_item_variants
+  FOR SELECT TO anon, authenticated USING (is_available = 1);
+
+DROP POLICY IF EXISTS "Public read available menu_item_extras" ON public.menu_item_extras;
+CREATE POLICY "Public read available menu_item_extras" ON public.menu_item_extras
+  FOR SELECT TO anon, authenticated USING (is_available = 1);
+
+DROP POLICY IF EXISTS "Public read active delivery_zones" ON public.delivery_zones;
+CREATE POLICY "Public read active delivery_zones" ON public.delivery_zones
+  FOR SELECT TO anon, authenticated USING (is_active = 1);
+
+DROP POLICY IF EXISTS "Public read approved reviews" ON public.reviews;
+CREATE POLICY "Public read approved reviews" ON public.reviews
+  FOR SELECT TO anon, authenticated USING (status = 'approved');
+
+DROP POLICY IF EXISTS "Public read active promotions" ON public.promotions;
+CREATE POLICY "Public read active promotions" ON public.promotions
+  FOR SELECT TO anon, authenticated USING (is_active = 1);
+
+DROP POLICY IF EXISTS "Public read enabled homepage_slides" ON public.homepage_slides;
+CREATE POLICY "Public read enabled homepage_slides" ON public.homepage_slides
+  FOR SELECT TO anon, authenticated USING (is_enabled = 1);
+
+DROP POLICY IF EXISTS "Public read visible website_content" ON public.website_content;
+CREATE POLICY "Public read visible website_content" ON public.website_content
+  FOR SELECT TO anon, authenticated USING (is_visible = 1);
+
+DROP POLICY IF EXISTS "Public read active gallery_images" ON public.gallery_images;
+CREATE POLICY "Public read active gallery_images" ON public.gallery_images
+  FOR SELECT TO anon, authenticated USING (is_active = 1);
+
+-- Authenticated admin self-profile read + full administrator management policies
+DROP POLICY IF EXISTS "Users read own profile" ON public.profiles;
+CREATE POLICY "Users read own profile" ON public.profiles
+  FOR SELECT TO authenticated USING (auth_user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Admin full access staff_roles" ON public.staff_roles;
+CREATE POLICY "Admin full access staff_roles" ON public.staff_roles
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access profiles" ON public.profiles;
+CREATE POLICY "Admin full access profiles" ON public.profiles
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access admin_sessions" ON public.admin_sessions;
+CREATE POLICY "Admin full access admin_sessions" ON public.admin_sessions
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access password_resets" ON public.password_resets;
+CREATE POLICY "Admin full access password_resets" ON public.password_resets
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access categories" ON public.categories;
+CREATE POLICY "Admin full access categories" ON public.categories
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access menu_items" ON public.menu_items;
+CREATE POLICY "Admin full access menu_items" ON public.menu_items
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access menu_item_variants" ON public.menu_item_variants;
+CREATE POLICY "Admin full access menu_item_variants" ON public.menu_item_variants
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access menu_item_extras" ON public.menu_item_extras;
+CREATE POLICY "Admin full access menu_item_extras" ON public.menu_item_extras
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access customers" ON public.customers;
+CREATE POLICY "Admin full access customers" ON public.customers
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access delivery_zones" ON public.delivery_zones;
+CREATE POLICY "Admin full access delivery_zones" ON public.delivery_zones
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access orders" ON public.orders;
+CREATE POLICY "Admin full access orders" ON public.orders
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access order_items" ON public.order_items;
+CREATE POLICY "Admin full access order_items" ON public.order_items
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access payments" ON public.payments;
+CREATE POLICY "Admin full access payments" ON public.payments
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access order_status_history" ON public.order_status_history;
+CREATE POLICY "Admin full access order_status_history" ON public.order_status_history
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access reviews" ON public.reviews;
+CREATE POLICY "Admin full access reviews" ON public.reviews
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access promotions" ON public.promotions;
+CREATE POLICY "Admin full access promotions" ON public.promotions
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access discount_codes" ON public.discount_codes;
+CREATE POLICY "Admin full access discount_codes" ON public.discount_codes
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access homepage_slides" ON public.homepage_slides;
+CREATE POLICY "Admin full access homepage_slides" ON public.homepage_slides
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access website_content" ON public.website_content;
+CREATE POLICY "Admin full access website_content" ON public.website_content
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access gallery_images" ON public.gallery_images;
+CREATE POLICY "Admin full access gallery_images" ON public.gallery_images
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access restaurant_settings" ON public.restaurant_settings;
+CREATE POLICY "Admin full access restaurant_settings" ON public.restaurant_settings
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access contact_messages" ON public.contact_messages;
+CREATE POLICY "Admin full access contact_messages" ON public.contact_messages
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access event_enquiries" ON public.event_enquiries;
+CREATE POLICY "Admin full access event_enquiries" ON public.event_enquiries
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access activity_logs" ON public.activity_logs;
+CREATE POLICY "Admin full access activity_logs" ON public.activity_logs
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
+
+DROP POLICY IF EXISTS "Admin full access admin_notifications" ON public.admin_notifications;
+CREATE POLICY "Admin full access admin_notifications" ON public.admin_notifications
+  FOR ALL TO authenticated USING (public.is_active_admin()) WITH CHECK (public.is_active_admin());
 
 -- ==========================================
 -- INITIAL SEED DATA

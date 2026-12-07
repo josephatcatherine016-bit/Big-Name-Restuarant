@@ -5,13 +5,14 @@ import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useStorefront } from '../../context/StorefrontContext';
 
 export function AdminLoginPage() {
-  const { token, setSession } = useAdminAuth();
+  const { user, checkingSession, setSession } = useAdminAuth();
   const { getSetting } = useStorefront();
   const navigate = useNavigate();
 
   const [checkingStatus, setCheckingStatus] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [authProvider, setAuthProvider] = useState<'local' | 'supabase'>('local');
+  const [schemaNotice, setSchemaNotice] = useState<string | null>(null);
   const [mode, setMode] = useState<'login' | 'setup' | 'forgot'>('login');
 
   const [username, setUsername] = useState('');
@@ -39,8 +40,9 @@ export function AdminLoginPage() {
   );
 
   useEffect(() => {
-    if (token) {
-      navigate('/admin/overview', { replace: true });
+    if (checkingSession) return;
+    if (user) {
+      navigate('/admin/dashboard', { replace: true });
       return;
     }
 
@@ -58,16 +60,29 @@ export function AdminLoginPage() {
       }
     }
 
-    fetch('/api/admin/auth/status')
-      .then((r) => r.json())
-      .then((json) => {
+    fetch('/api/admin/auth/status', { credentials: 'include', cache: 'no-store' })
+      .then(async (r) => {
+        const json = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          setError(json.error || 'Unable to reach authentication service.');
+          return;
+        }
         setNeedsSetup(Boolean(json.needsSetup));
         setAuthProvider(json.authProvider === 'supabase' ? 'supabase' : 'local');
+        if (json.supabaseConfigured && json.supabaseSchemaReady === false) {
+          setSchemaNotice(
+            'Supabase credentials are present, but the Supabase SQL schema tables have not been created yet. Run supabase/schema.sql in Supabase SQL Editor to activate Supabase Auth.'
+          );
+        } else {
+          setSchemaNotice(null);
+        }
         if (json.needsSetup) setMode('setup');
       })
-      .catch(() => {})
+      .catch(() => {
+        setError('Unable to reach authentication service.');
+      })
       .finally(() => setCheckingStatus(false));
-  }, [token, navigate]);
+  }, [checkingSession, user, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,16 +91,20 @@ export function AdminLoginPage() {
     try {
       const res = await fetch('/api/admin/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
         body: JSON.stringify({ username, password }),
       });
-      const json = await res.json();
-      if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.user) {
         setError(json.error || 'Invalid credentials.');
         return;
       }
-      setSession(json.token, json.user);
-      navigate('/admin/overview', { replace: true });
+      setSession(json.token || '', json.user);
+      navigate('/admin/dashboard', { replace: true });
     } catch {
       setError('Unable to sign in. Check network connection.');
     } finally {
@@ -104,16 +123,20 @@ export function AdminLoginPage() {
     try {
       const res = await fetch('/api/admin/auth/bootstrap', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
         body: JSON.stringify({ username, fullName, email, password }),
       });
-      const json = await res.json();
-      if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.user) {
         setError(json.error || 'Setup failed.');
         return;
       }
-      setSession(json.token, json.user);
-      navigate('/admin/overview', { replace: true });
+      setSession(json.token || '', json.user);
+      navigate('/admin/dashboard', { replace: true });
     } catch {
       setError('Unable to initialize administrator account.');
     } finally {
@@ -202,7 +225,13 @@ export function AdminLoginPage() {
           </div>
         </div>
 
-        {checkingStatus ? (
+        {schemaNotice && (
+          <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200">
+            {schemaNotice}
+          </div>
+        )}
+
+        {checkingSession || checkingStatus ? (
           <div className="py-8 text-center text-sm text-neutral-400">Checking security status...</div>
         ) : mode === 'setup' && needsSetup ? (
           <form onSubmit={handleBootstrap} className="space-y-4">

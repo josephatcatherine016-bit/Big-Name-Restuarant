@@ -5,12 +5,16 @@ import { Router } from 'express';
 import multer from 'multer';
 import {
   type AdminRequest,
+  clearAdminSessionCookie,
   createSessionToken,
   ensureEnvAdminSeeded,
+  extractAdminToken,
   getAdminCount,
   hashPassword,
   logActivity,
   requireAdminAuth,
+  setAdminSessionCookie,
+  verifyCookieCsrf,
   verifyPassword,
 } from '../auth.ts';
 import { checkpointDb, db, publicUploadsDir, receiptsDir } from '../db.ts';
@@ -63,7 +67,9 @@ function parseIntOrZero(value: unknown): number {
 adminRouter.get('/auth/status', (req, res) => {
   ensureEnvAdminSeeded();
   const count = getAdminCount();
-  const envConfigured = Boolean(process.env.ADMIN_USERNAME?.trim() && process.env.ADMIN_PASSWORD?.trim());
+  const envConfigured = Boolean(
+    (process.env.ADMIN_USERNAME?.trim() || process.env.ADMIN_EMAIL?.trim()) && process.env.ADMIN_PASSWORD?.trim()
+  );
   res.json({
     needsSetup: count === 0 && !envConfigured,
     envManaged: envConfigured,
@@ -76,7 +82,9 @@ adminRouter.get('/auth/status', (req, res) => {
 adminRouter.post('/auth/bootstrap', (req, res) => {
   try {
     ensureEnvAdminSeeded();
-    const envConfigured = Boolean(process.env.ADMIN_USERNAME?.trim() && process.env.ADMIN_PASSWORD?.trim());
+    const envConfigured = Boolean(
+      (process.env.ADMIN_USERNAME?.trim() || process.env.ADMIN_EMAIL?.trim()) && process.env.ADMIN_PASSWORD?.trim()
+    );
     if (envConfigured || getAdminCount() > 0) {
       res.status(403).json({ error: 'Administrator account is already initialized.' });
       return;
@@ -112,6 +120,7 @@ adminRouter.post('/auth/bootstrap', (req, res) => {
       .run(username, fullName, email, hash, superRole.id);
     const profileId = Number(result.lastInsertRowid);
     const token = createSessionToken(profileId);
+    setAdminSessionCookie(req, res, token);
     logActivity(username, 'BOOTSTRAP_ADMIN', 'profile', profileId, 'Initial administrator account created');
 
     res.status(201).json({
@@ -136,10 +145,10 @@ adminRouter.post('/auth/bootstrap', (req, res) => {
 adminRouter.post('/auth/login', (req, res) => {
   try {
     ensureEnvAdminSeeded();
-    const username = String(req.body?.username ?? '').trim();
+    const identifier = String(req.body?.username ?? '').trim();
     const password = String(req.body?.password ?? '');
 
-    if (!username || !password) {
+    if (!identifier || !password) {
       res.status(400).json({ error: 'Username and password are required.' });
       return;
     }
@@ -149,9 +158,9 @@ adminRouter.post('/auth/login', (req, res) => {
         SELECT p.*, r.name as role_name, r.permissions_json
         FROM profiles p
         JOIN staff_roles r ON r.id = p.role_id
-        WHERE LOWER(p.username) = LOWER(?)
+        WHERE LOWER(p.username) = LOWER(?) OR (p.email IS NOT NULL AND LOWER(p.email) = LOWER(?))
       `)
-      .get(username) as
+      .get(identifier, identifier) as
       | {
           id: number;
           username: string;
@@ -172,6 +181,7 @@ adminRouter.post('/auth/login', (req, res) => {
     }
 
     const token = createSessionToken(row.id);
+    setAdminSessionCookie(req, res, token);
     logActivity(row.username, 'LOGIN', 'session', row.id, 'Admin signed in');
 
     res.json({
@@ -293,13 +303,22 @@ adminRouter.post('/auth/reset-password', (req, res) => {
   }
 });
 
-adminRouter.post('/auth/logout', requireAdminAuth(), (req: AdminRequest, res) => {
-  if (req.authToken) {
-    db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(req.authToken);
+adminRouter.post('/auth/logout', (req, res) => {
+  const { token, source } = extractAdminToken(req);
+  if (source === 'cookie' && !verifyCookieCsrf(req)) {
+    res.status(403).json({ error: 'Cross-site request blocked.' });
+    return;
   }
-  if (req.adminUser) {
-    logActivity(req.adminUser.username, 'LOGOUT', 'session', req.adminUser.id);
+  if (token) {
+    const sessionRow = db
+      .prepare('SELECT p.id, p.username FROM admin_sessions s JOIN profiles p ON p.id = s.profile_id WHERE s.token = ?')
+      .get(token) as { id: number; username: string } | undefined;
+    db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
+    if (sessionRow) {
+      logActivity(sessionRow.username, 'LOGOUT', 'session', sessionRow.id);
+    }
   }
+  clearAdminSessionCookie(req, res);
   res.json({ message: 'Logged out' });
 });
 

@@ -51,7 +51,8 @@ export default function App() {
 
               {/* Protected Admin Dashboard (all 24 sections) */}
               <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<Navigate to="/admin/overview" replace />} />
+                <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                <Route path="dashboard" element={<OverviewAndReportsSection mode="overview" />} />
                 <Route path="overview" element={<OverviewAndReportsSection mode="overview" />} />
                 <Route path="orders" element={<OrdersAndPaymentsSection mode="orders" />} />
                 <Route path="menu" element={<MenuAndCategoriesSection mode="menu" />} />
