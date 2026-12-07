@@ -38,8 +38,8 @@ export function AboutPage() {
 
         <div className="lg:col-span-6 rounded-2xl overflow-hidden border border-white/10 bg-[#111111] min-h-[320px]">
           <FoodImage
-            src={getContentImage('about_intro', '/src/assets/images/hero_soups_swallow_1796386437646.jpg')}
-            alt="Traditional Igbo soups and meals at BIG NAME Restaurant"
+            src={getContentImage('about_intro', '/assets/aistudio/666884657368233828__1__5888a0b9.jpeg')}
+            alt="BIG NAME Restaurant, Bar & Event Centre"
             className="w-full h-full lg:h-full object-cover"
           />
         </div>

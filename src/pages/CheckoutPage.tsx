@@ -516,13 +516,31 @@ export function CheckoutPage() {
                     onChange={() => setPaymentMethod('bank_transfer')}
                     className="mt-1 accent-[#FFD700]"
                   />
-                  <div>
+                  <div className="flex-1">
                     <div className="font-semibold text-sm text-white">Option A: Bank Transfer &amp; Receipt Upload</div>
                     <p className="text-xs text-neutral-400 mt-1">
                       {bankConfigured
                         ? 'Transfer directly to BIG NAME Restaurant’s bank account and upload your transfer receipt for manual verification.'
                         : 'Bank transfer is currently unavailable. Please choose WhatsApp ordering below.'}
                     </p>
+                    {bankConfigured && (
+                      <div className="mt-2.5 p-3 rounded-lg bg-[#111111] border border-white/10 text-xs space-y-1">
+                        <div>
+                          <span className="text-neutral-400">Bank Name: </span>
+                          <span className="font-semibold text-white">{getSetting('bank_name')}</span>
+                        </div>
+                        <div>
+                          <span className="text-neutral-400">Account Name: </span>
+                          <span className="font-semibold text-white">{getSetting('bank_account_name')}</span>
+                        </div>
+                        <div>
+                          <span className="text-neutral-400">Account Number: </span>
+                          <span className="font-bold font-sans text-[#FFD700] tabular-nums">
+                            {getSetting('bank_account_number')}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </label>

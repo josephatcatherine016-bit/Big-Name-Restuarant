@@ -85,7 +85,7 @@ export function EventsPage() {
 
         <div className="lg:col-span-6 rounded-2xl overflow-hidden border border-white/10 bg-[#111111] min-h-[280px]">
           <FoodImage
-            src={getContentImage('event_promo_heading', '/src/assets/images/event_centre_hall_1796386440261.jpg')}
+            src={getContentImage('event_promo_heading', '/assets/aistudio/Afole__l_adresse_parfaite_pour_allier_saveurs__bf5fc426.jpeg')}
             alt="BIG NAME Event Centre"
             className="w-full h-full lg:h-full object-cover"
           />

@@ -200,7 +200,7 @@ export function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-6 rounded-xl overflow-hidden border border-white/10 bg-[#111111] min-h-[300px]">
               <FoodImage
-                src={getContentImage('home_intro_heading', '/src/assets/images/hero_igbo_delicacies_1796386436561.jpg')}
+                src={getContentImage('home_intro_heading', '/assets/aistudio/666884657368233828__1__5888a0b9.jpeg')}
                 alt="Authentic Nigerian Igbo delicacies at BIG NAME Restaurant"
                 className="w-full h-full lg:h-full object-cover"
               />
@@ -414,7 +414,7 @@ export function HomePage() {
             </div>
             <div className="lg:col-span-6 min-h-[280px] bg-[#161616]">
               <FoodImage
-                src={getContentImage('event_promo_heading', '/src/assets/images/event_centre_hall_1796386440261.jpg')}
+                src={getContentImage('event_promo_heading', '/assets/aistudio/Afole__l_adresse_parfaite_pour_allier_saveurs__bf5fc426.jpeg')}
                 alt="BIG NAME Event Centre venue"
                 className="w-full h-full lg:h-full object-cover"
               />
