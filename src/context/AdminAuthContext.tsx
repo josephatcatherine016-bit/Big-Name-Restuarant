@@ -43,9 +43,22 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
 
   const adminFetch = useCallback(
     async (input: string, init: RequestInit = {}) => {
-      const headers = new Headers(init.headers);
+      const headers: Record<string, string> = {};
+      if (init.headers) {
+        if (init.headers instanceof Headers) {
+          init.headers.forEach((value, key) => {
+            headers[key] = value;
+          });
+        } else if (Array.isArray(init.headers)) {
+          for (const [key, value] of init.headers) {
+            headers[key] = value;
+          }
+        } else {
+          Object.assign(headers, init.headers);
+        }
+      }
       if (token) {
-        headers.set('Authorization', `Bearer ${token}`);
+        headers.Authorization = `Bearer ${token}`;
       }
       const res = await fetch(input, { ...init, headers });
       if (res.status === 401) {

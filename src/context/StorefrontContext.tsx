@@ -35,7 +35,7 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   const reload = useCallback(async () => {
     try {
       setError(null);
-      const res = await fetch('/api/bootstrap');
+      const res = await fetch('/api/bootstrap', { cache: 'no-store' });
       if (!res.ok) throw new Error('Unable to load restaurant data.');
       const json = (await res.json()) as StorefrontBootstrap;
       setData(json);
@@ -48,6 +48,20 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     void reload();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void reload();
+      }
+    };
+    const handleFocus = () => {
+      void reload();
+    };
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [reload]);
 
   const getSetting = useCallback(

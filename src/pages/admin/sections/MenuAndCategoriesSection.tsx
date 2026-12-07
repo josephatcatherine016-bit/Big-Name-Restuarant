@@ -4,6 +4,7 @@ import { useAdminAuth } from '../../../context/AdminAuthContext';
 import { formatNaira, useStorefront } from '../../../context/StorefrontContext';
 import type { Category, MenuItem } from '../../../types';
 import { FoodImage } from '../../../components/FoodImage';
+import { uploadAdminImage } from '../../../lib/uploadAdminImage';
 
 export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories' | 'pricing' }) {
   const { adminFetch } = useAdminAuth();
@@ -14,6 +15,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   // Menu Item Modal
   const [editingItem, setEditingItem] = useState<Partial<MenuItem> & {
@@ -69,12 +71,18 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
   }, [loadData]);
 
   const handleImageUpload = async (file: File): Promise<string | null> => {
-    const fd = new FormData();
-    fd.append('image', file);
-    const res = await adminFetch('/api/admin/upload', { method: 'POST', body: fd });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json.url as string;
+    setErrMsg(null);
+    setUploading(true);
+    try {
+      const result = await uploadAdminImage(adminFetch, file);
+      if (!result.url) {
+        setErrMsg(result.error || 'Image upload failed. Please try again.');
+        return null;
+      }
+      return result.url;
+    } finally {
+      setUploading(false);
+    }
   };
 
   const saveMenuItem = async (e: React.FormEvent) => {
@@ -130,12 +138,17 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
   };
 
   const deleteMenuItem = async (id: number) => {
+    setErrMsg(null);
+    setMsg(null);
     const res = await adminFetch(`/api/admin/menu/${id}`, { method: 'DELETE' });
-    if (res.ok) {
-      setMsg('Menu item deleted.');
-      await loadData();
-      await reloadStorefront();
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      setErrMsg(json.error || 'Failed to delete menu item.');
+      return;
     }
+    setMsg('Menu item deleted.');
+    await loadData();
+    await reloadStorefront();
   };
 
   const saveCategory = async (e: React.FormEvent) => {
@@ -178,6 +191,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
 
   const saveBulkPrices = async () => {
     setMsg(null);
+    setErrMsg(null);
     const updates = Object.entries(priceEdits).map(([id, val]) => ({
       id: Number(id),
       price: val.price === '' ? null : Number(val.price),
@@ -189,11 +203,14 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ updates }),
     });
-    if (res.ok) {
-      setMsg('All menu prices updated live across the website.');
-      await loadData();
-      await reloadStorefront();
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      setErrMsg(json.error || 'Failed to save menu prices.');
+      return;
     }
+    setMsg('All menu prices updated live across the website.');
+    await loadData();
+    await reloadStorefront();
   };
 
   if (loading) return <div className="text-sm text-neutral-400">Loading menu data...</div>;
@@ -221,7 +238,9 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
         {mode === 'menu' && (
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              setErrMsg(null);
+              setMsg(null);
               setEditingItem({
                 name: '',
                 category_id: categories[0]?.id,
@@ -236,8 +255,8 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                 sort_order: 0,
                 variantsList: [],
                 extrasList: [],
-              })
-            }
+              });
+            }}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -248,7 +267,9 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
         {mode === 'categories' && (
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              setErrMsg(null);
+              setMsg(null);
               setCatForm({
                 name: '',
                 description: '',
@@ -256,8 +277,8 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                 sort_order: String(categories.length + 1),
                 is_active: true,
                 is_alcoholic: false,
-              })
-            }
+              });
+            }}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -282,7 +303,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
           {msg}
         </div>
       )}
-      {errMsg && (
+      {errMsg && !editingItem && !catForm && (
         <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">{errMsg}</div>
       )}
 
@@ -378,7 +399,9 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    setErrMsg(null);
+                    setMsg(null);
                     setCatForm({
                       id: cat.id,
                       name: cat.name,
@@ -387,8 +410,8 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                       sort_order: String(cat.sort_order),
                       is_active: cat.is_active === 1,
                       is_alcoholic: cat.is_alcoholic === 1,
-                    })
-                  }
+                    });
+                  }}
                   className="flex-1 py-2 rounded bg-white/10 text-xs font-semibold hover:bg-[#FFD700] hover:text-[#080808] cursor-pointer"
                 >
                   Edit
@@ -449,7 +472,9 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                   <td className="py-3 px-4 text-right space-x-2">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setErrMsg(null);
+                        setMsg(null);
                         setEditingItem({
                           ...it,
                           variantsList: (it.variants ?? []).map((v) => ({
@@ -462,8 +487,8 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                             price: String(ex.price),
                             is_available: ex.is_available === 1,
                           })),
-                        })
-                      }
+                        });
+                      }}
                       className="px-3 py-1.5 rounded bg-white/10 text-xs font-semibold hover:bg-[#FFD700] hover:text-[#080808] cursor-pointer"
                     >
                       Edit
@@ -498,6 +523,12 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {errMsg && (
+              <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+                {errMsg}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div className="space-y-1">
@@ -582,6 +613,11 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
 
             <div className="space-y-2">
               <label className="text-xs text-neutral-300">Food Image URL or Upload New Photo</label>
+              {editingItem.image_url && (
+                <div className="w-32 aspect-[4/3] rounded-lg overflow-hidden bg-[#181818]">
+                  <FoodImage src={editingItem.image_url} alt={editingItem.name || 'Food preview'} />
+                </div>
+              )}
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
@@ -592,16 +628,18 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                 />
                 <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-white/10 text-xs font-semibold cursor-pointer hover:bg-[#FFD700] hover:text-[#080808]">
                   <Upload className="w-3.5 h-3.5" />
-                  Upload
+                  {uploading ? 'Uploading...' : 'Upload'}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     className="hidden"
+                    disabled={uploading}
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
+                      e.target.value = '';
                       if (!f) return;
                       const url = await handleImageUpload(f);
-                      if (url) setEditingItem({ ...editingItem, image_url: url });
+                      if (url) setEditingItem((prev) => (prev ? { ...prev, image_url: url } : prev));
                     }}
                   />
                 </label>
@@ -773,7 +811,8 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-lg bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer"
+                disabled={uploading}
+                className="px-5 py-2 rounded-lg bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 Save Menu Item
               </button>
@@ -784,8 +823,8 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
 
       {/* CATEGORY MODAL */}
       {catForm && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <form onSubmit={saveCategory} className="bg-[#111111] border border-white/15 rounded-2xl max-w-lg w-full p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+          <form onSubmit={saveCategory} className="bg-[#111111] border border-white/15 rounded-2xl max-w-lg w-full p-6 space-y-4 my-8">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h2 className="text-lg font-bold text-white">{catForm.id ? 'Edit Category' : 'New Category'}</h2>
               <button type="button" onClick={() => setCatForm(null)} className="text-neutral-400 hover:text-white cursor-pointer">
@@ -793,15 +832,32 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
               </button>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs text-neutral-300">Category Name *</label>
-              <input
-                type="text"
-                required
-                value={catForm.name}
-                onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
-                className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-sm text-white"
-              />
+            {errMsg && (
+              <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+                {errMsg}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2 space-y-1">
+                <label className="text-xs text-neutral-300">Category Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={catForm.name}
+                  onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
+                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-sm text-white"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs text-neutral-300">Display Order</label>
+                <input
+                  type="number"
+                  value={catForm.sort_order}
+                  onChange={(e) => setCatForm({ ...catForm, sort_order: e.target.value })}
+                  className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-sm text-white font-sans"
+                />
+              </div>
             </div>
 
             <div className="space-y-1">
@@ -814,8 +870,13 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
               />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-2">
               <label className="text-xs text-neutral-300">Category Image URL or Upload</label>
+              {catForm.image_url && (
+                <div className="w-36 aspect-[16/9] rounded-lg overflow-hidden bg-[#181818]">
+                  <FoodImage src={catForm.image_url} alt={catForm.name || 'Category preview'} />
+                </div>
+              )}
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -823,18 +884,20 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
                   onChange={(e) => setCatForm({ ...catForm, image_url: e.target.value })}
                   className="flex-1 px-3 py-2 rounded bg-[#080808] border border-white/15 text-xs text-white"
                 />
-                <label className="inline-flex items-center gap-1 px-3 py-2 rounded bg-white/10 text-xs cursor-pointer">
+                <label className="inline-flex items-center gap-1 px-3 py-2 rounded bg-white/10 text-xs cursor-pointer hover:bg-[#FFD700] hover:text-[#080808]">
                   <Upload className="w-3.5 h-3.5" />
-                  Upload
+                  {uploading ? 'Uploading...' : 'Upload'}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     className="hidden"
+                    disabled={uploading}
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
+                      e.target.value = '';
                       if (!f) return;
                       const url = await handleImageUpload(f);
-                      if (url) setCatForm({ ...catForm, image_url: url });
+                      if (url) setCatForm((prev) => (prev ? { ...prev, image_url: url } : prev));
                     }}
                   />
                 </label>
@@ -866,7 +929,7 @@ export function MenuAndCategoriesSection({ mode }: { mode: 'menu' | 'categories'
               <button type="button" onClick={() => setCatForm(null)} className="px-4 py-2 rounded border border-white/15 text-xs cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer">
+              <button type="submit" disabled={uploading} className="px-5 py-2 rounded bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer disabled:opacity-50">
                 Save Category
               </button>
             </div>

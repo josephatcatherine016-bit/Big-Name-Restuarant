@@ -28,7 +28,7 @@ export function FoodDetailsPage() {
     setLoading(true);
     setError(null);
 
-    fetch(`/api/menu/${encodeURIComponent(slugOrId || '')}`)
+    fetch(`/api/menu/${encodeURIComponent(slugOrId || '')}`, { cache: 'no-store' })
       .then(async (res) => {
         if (!res.ok) throw new Error('Dish not found');
         return (await res.json()) as MenuItem;

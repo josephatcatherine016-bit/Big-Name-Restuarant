@@ -4,6 +4,7 @@ import { useAdminAuth } from '../../../context/AdminAuthContext';
 import { formatNaira, useStorefront } from '../../../context/StorefrontContext';
 import type { Promotion, Review } from '../../../types';
 import { FoodImage } from '../../../components/FoodImage';
+import { uploadAdminImage } from '../../../lib/uploadAdminImage';
 
 interface CustomerRow {
   id: number;
@@ -66,6 +67,17 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
   } | null>(null);
 
   const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const readError = async (res: Response, fallback: string) => {
+    try {
+      const json = await res.json();
+      return json.error || fallback;
+    } catch {
+      return fallback;
+    }
+  };
 
   const loadData = useCallback(async () => {
     if (mode === 'customers') {
@@ -88,6 +100,8 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
   }, [adminFetch, mode, reviewFilter, ratingFilter]);
 
   useEffect(() => {
+    setMsg(null);
+    setErrMsg(null);
     void loadData();
   }, [loadData]);
 
@@ -97,43 +111,68 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
   };
 
   const updateReview = async (id: number, body: Record<string, unknown>) => {
-    await adminFetch(`/api/admin/reviews/${id}`, {
+    setErrMsg(null);
+    setMsg(null);
+    const res = await adminFetch(`/api/admin/reviews/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+    if (!res.ok) {
+      setErrMsg(await readError(res, 'Failed to update review.'));
+      return;
+    }
     setMsg('Review updated.');
     await loadData();
     await reloadStorefront();
   };
 
   const deleteReview = async (id: number) => {
-    await adminFetch(`/api/admin/reviews/${id}`, { method: 'DELETE' });
+    setErrMsg(null);
+    setMsg(null);
+    const res = await adminFetch(`/api/admin/reviews/${id}`, { method: 'DELETE' });
+    if (!res.ok) {
+      setErrMsg(await readError(res, 'Failed to delete review.'));
+      return;
+    }
     setMsg('Review deleted.');
     await loadData();
     await reloadStorefront();
   };
 
   const uploadImage = async (file: File) => {
-    const fd = new FormData();
-    fd.append('image', file);
-    const res = await adminFetch('/api/admin/upload', { method: 'POST', body: fd });
-    if (!res.ok) return null;
-    return ((await res.json()).url as string) || null;
+    setErrMsg(null);
+    setUploading(true);
+    try {
+      const result = await uploadAdminImage(adminFetch, file);
+      if (!result.url) {
+        setErrMsg(result.error || 'Image upload failed. Please try again.');
+        return null;
+      }
+      return result.url;
+    } finally {
+      setUploading(false);
+    }
   };
 
   const savePromo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!promoForm) return;
+    setErrMsg(null);
+    setMsg(null);
     const url = promoForm.id ? `/api/admin/promotions/${promoForm.id}` : '/api/admin/promotions';
     const method = promoForm.id ? 'PUT' : 'POST';
-    await adminFetch(url, {
+    const res = await adminFetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(promoForm),
     });
+    if (!res.ok) {
+      setErrMsg(await readError(res, 'Failed to save promotion.'));
+      return;
+    }
     setPromoForm(null);
-    setMsg('Promotion saved.');
+    setMsg('Promotion saved and live on public website.');
     await loadData();
     await reloadStorefront();
   };
@@ -141,6 +180,8 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
   const saveDiscount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!discountForm) return;
+    setErrMsg(null);
+    setMsg(null);
     const res = await adminFetch('/api/admin/discounts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -150,11 +191,13 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
         min_order_amount: Number(discountForm.min_order_amount || 0),
       }),
     });
-    if (res.ok) {
-      setDiscountForm(null);
-      setMsg('Discount code created.');
-      await loadData();
+    if (!res.ok) {
+      setErrMsg(await readError(res, 'Failed to create discount code.'));
+      return;
     }
+    setDiscountForm(null);
+    setMsg('Discount code created.');
+    await loadData();
   };
 
   return (
@@ -162,6 +205,11 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
       {msg && (
         <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-xs text-emerald-200">
           {msg}
+        </div>
+      )}
+      {errMsg && !promoForm && !discountForm && (
+        <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+          {errMsg}
         </div>
       )}
 
@@ -357,7 +405,9 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  setErrMsg(null);
+                  setMsg(null);
                   setPromoForm({
                     title: '',
                     description: '',
@@ -367,8 +417,8 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                     start_date: '',
                     end_date: '',
                     is_active: true,
-                  })
-                }
+                  });
+                }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -376,7 +426,9 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
               </button>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  setErrMsg(null);
+                  setMsg(null);
                   setDiscountForm({
                     code: '',
                     discount_type: 'percentage',
@@ -385,8 +437,8 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                     start_date: '',
                     expires_at: '',
                     is_active: true,
-                  })
-                }
+                  });
+                }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#FFD700]/60 text-[#FFD700] text-xs font-bold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -413,7 +465,9 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                   <div className="flex gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setErrMsg(null);
+                        setMsg(null);
                         setPromoForm({
                           id: p.id,
                           title: p.title,
@@ -424,8 +478,8 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                           start_date: p.start_date || '',
                           end_date: p.end_date || '',
                           is_active: p.is_active === 1,
-                        })
-                      }
+                        });
+                      }}
                       className="px-3 py-1 rounded bg-white/10 text-xs cursor-pointer"
                     >
                       Edit
@@ -433,7 +487,14 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                     <button
                       type="button"
                       onClick={async () => {
-                        await adminFetch(`/api/admin/promotions/${p.id}`, { method: 'DELETE' });
+                        setErrMsg(null);
+                        setMsg(null);
+                        const res = await adminFetch(`/api/admin/promotions/${p.id}`, { method: 'DELETE' });
+                        if (!res.ok) {
+                          setErrMsg(await readError(res, 'Failed to delete promotion.'));
+                          return;
+                        }
+                        setMsg('Promotion deleted.');
                         await loadData();
                         await reloadStorefront();
                       }}
@@ -481,11 +542,18 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                         <button
                           type="button"
                           onClick={async () => {
-                            await adminFetch(`/api/admin/discounts/${d.id}`, {
+                            setErrMsg(null);
+                            setMsg(null);
+                            const res = await adminFetch(`/api/admin/discounts/${d.id}`, {
                               method: 'PUT',
                               headers: { 'Content-Type': 'application/json' },
                               body: JSON.stringify({ ...d, is_active: d.is_active !== 1 }),
                             });
+                            if (!res.ok) {
+                              setErrMsg(await readError(res, 'Failed to update discount code.'));
+                              return;
+                            }
+                            setMsg('Discount code updated.');
                             await loadData();
                           }}
                           className="px-2.5 py-1 rounded bg-white/10 text-xs cursor-pointer"
@@ -495,7 +563,14 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                         <button
                           type="button"
                           onClick={async () => {
-                            await adminFetch(`/api/admin/discounts/${d.id}`, { method: 'DELETE' });
+                            setErrMsg(null);
+                            setMsg(null);
+                            const res = await adminFetch(`/api/admin/discounts/${d.id}`, { method: 'DELETE' });
+                            if (!res.ok) {
+                              setErrMsg(await readError(res, 'Failed to delete discount code.'));
+                              return;
+                            }
+                            setMsg('Discount code deleted.');
                             await loadData();
                           }}
                           className="px-2.5 py-1 rounded bg-red-600/20 text-red-300 text-xs cursor-pointer"
@@ -512,9 +587,19 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
 
           {/* Promo Modal */}
           {promoForm && (
-            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-              <form onSubmit={savePromo} className="bg-[#111111] border border-white/15 rounded-2xl max-w-lg w-full p-6 space-y-3">
+            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+              <form onSubmit={savePromo} className="bg-[#111111] border border-white/15 rounded-2xl max-w-lg w-full p-6 space-y-3 my-8">
                 <h3 className="font-bold text-white">{promoForm.id ? 'Edit Promotion' : 'New Promotion'}</h3>
+                {errMsg && (
+                  <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+                    {errMsg}
+                  </div>
+                )}
+                {promoForm.image_url && (
+                  <div className="aspect-[16/9] rounded-lg overflow-hidden bg-[#181818]">
+                    <FoodImage src={promoForm.image_url} alt={promoForm.title || 'Promotion preview'} />
+                  </div>
+                )}
                 <input
                   type="text"
                   required
@@ -555,18 +640,20 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                     onChange={(e) => setPromoForm({ ...promoForm, image_url: e.target.value })}
                     className="flex-1 px-3 py-2 rounded bg-[#080808] border border-white/15 text-xs text-white"
                   />
-                  <label className="inline-flex items-center gap-1 px-3 py-2 rounded bg-white/10 text-xs cursor-pointer">
+                  <label className="inline-flex items-center gap-1 px-3 py-2 rounded bg-white/10 text-xs cursor-pointer hover:bg-[#FFD700] hover:text-[#080808]">
                     <Upload className="w-3.5 h-3.5" />
-                    Upload
+                    {uploading ? 'Uploading...' : 'Upload'}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="hidden"
+                      disabled={uploading}
                       onChange={async (e) => {
                         const f = e.target.files?.[0];
+                        e.target.value = '';
                         if (!f) return;
                         const url = await uploadImage(f);
-                        if (url) setPromoForm({ ...promoForm, image_url: url });
+                        if (url) setPromoForm((prev) => (prev ? { ...prev, image_url: url } : prev));
                       }}
                     />
                   </label>
@@ -604,7 +691,7 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
                   <button type="button" onClick={() => setPromoForm(null)} className="px-4 py-2 rounded border border-white/15 text-xs cursor-pointer">
                     Cancel
                   </button>
-                  <button type="submit" className="px-4 py-2 rounded bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer">
+                  <button type="submit" disabled={uploading} className="px-4 py-2 rounded bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer disabled:opacity-50">
                     Save Promotion
                   </button>
                 </div>
@@ -617,6 +704,11 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
             <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
               <form onSubmit={saveDiscount} className="bg-[#111111] border border-white/15 rounded-2xl max-w-md w-full p-6 space-y-3">
                 <h3 className="font-bold text-white">Create Discount Code</h3>
+                {errMsg && (
+                  <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+                    {errMsg}
+                  </div>
+                )}
                 <input
                   type="text"
                   required

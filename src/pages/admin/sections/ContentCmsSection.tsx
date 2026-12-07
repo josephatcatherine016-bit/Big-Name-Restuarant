@@ -4,6 +4,7 @@ import { useAdminAuth } from '../../../context/AdminAuthContext';
 import { useStorefront } from '../../../context/StorefrontContext';
 import type { GalleryImage, HeroSlide } from '../../../types';
 import { FoodImage } from '../../../components/FoodImage';
+import { uploadAdminImage } from '../../../lib/uploadAdminImage';
 
 interface ContentRow {
   key: string;
@@ -32,6 +33,17 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
   } | null>(null);
 
   const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+
+  const readError = async (res: Response, fallback: string) => {
+    try {
+      const json = await res.json();
+      return json.error || fallback;
+    } catch {
+      return fallback;
+    }
+  };
 
   const loadData = useCallback(async () => {
     if (mode === 'slides') {
@@ -47,18 +59,29 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
   }, [adminFetch, mode]);
 
   useEffect(() => {
+    setMsg(null);
+    setErrMsg(null);
     void loadData();
   }, [loadData]);
 
-  const uploadImage = async (file: File) => {
-    const fd = new FormData();
-    fd.append('image', file);
-    const res = await adminFetch('/api/admin/upload', { method: 'POST', body: fd });
-    if (!res.ok) return null;
-    return ((await res.json()).url as string) || null;
+  const uploadImage = async (file: File, key: string) => {
+    setErrMsg(null);
+    setUploadingKey(key);
+    try {
+      const result = await uploadAdminImage(adminFetch, file);
+      if (!result.url) {
+        setErrMsg(result.error || 'Image upload failed. Please try again.');
+        return null;
+      }
+      return result.url;
+    } finally {
+      setUploadingKey(null);
+    }
   };
 
-  const saveSlide = async (slide: HeroSlide) => {
+  const saveSlide = async (slide: HeroSlide, customMessage?: string) => {
+    setErrMsg(null);
+    setMsg(null);
     const res = await adminFetch(`/api/admin/slides/${slide.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -71,48 +94,90 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
         is_enabled: slide.is_enabled === 1,
       }),
     });
-    if (res.ok) {
-      setMsg(`Slide #${slide.slide_order} updated.`);
-      await loadData();
-      await reloadStorefront();
+    if (!res.ok) {
+      setErrMsg(await readError(res, `Failed to save Slide #${slide.slide_order}.`));
+      return false;
     }
+    setMsg(customMessage || `Slide #${slide.slide_order} updated and live on public website.`);
+    await loadData();
+    await reloadStorefront();
+    return true;
+  };
+
+  const saveAllSlides = async () => {
+    setErrMsg(null);
+    setMsg(null);
+    for (const slide of slides) {
+      const res = await adminFetch(`/api/admin/slides/${slide.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          headline: slide.headline,
+          description: slide.description,
+          button_label: slide.button_label,
+          button_link: slide.button_link,
+          image_url: slide.image_url,
+          is_enabled: slide.is_enabled === 1,
+        }),
+      });
+      if (!res.ok) {
+        setErrMsg(await readError(res, `Failed to save Slide #${slide.slide_order}.`));
+        return;
+      }
+    }
+    setMsg('All homepage slides saved and live on public website.');
+    await loadData();
+    await reloadStorefront();
   };
 
   const moveSlide = async (idx: number, dir: -1 | 1) => {
     const target = idx + dir;
     if (target < 0 || target >= slides.length) return;
+    setErrMsg(null);
+    setMsg(null);
     const reordered = [...slides];
     const [moved] = reordered.splice(idx, 1);
     reordered.splice(target, 0, moved);
-    await adminFetch('/api/admin/slides/reorder', {
+    const res = await adminFetch('/api/admin/slides/reorder', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderedIds: reordered.map((s) => s.id) }),
     });
+    if (!res.ok) {
+      setErrMsg(await readError(res, 'Failed to reorder slides.'));
+      return;
+    }
     setMsg('Slide order updated.');
     await loadData();
     await reloadStorefront();
   };
 
-  const saveContentRows = async (rowsToSave: ContentRow[]) => {
+  const saveContentRows = async (rowsToSave: ContentRow[], customMessage?: string) => {
+    setErrMsg(null);
+    setMsg(null);
     const res = await adminFetch('/api/admin/content', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ items: rowsToSave }),
     });
-    if (res.ok) {
-      setMsg('Content saved and live on public website.');
-      await loadData();
-      await reloadStorefront();
+    if (!res.ok) {
+      setErrMsg(await readError(res, 'Failed to save website content.'));
+      return false;
     }
+    setMsg(customMessage || 'Content saved and live on public website.');
+    await loadData();
+    await reloadStorefront();
+    return true;
   };
 
   const saveGalleryItem = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!galleryForm) return;
+    setErrMsg(null);
+    setMsg(null);
     const url = galleryForm.id ? `/api/admin/gallery/${galleryForm.id}` : '/api/admin/gallery';
     const method = galleryForm.id ? 'PUT' : 'POST';
-    await adminFetch(url, {
+    const res = await adminFetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -120,8 +185,12 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
         sort_order: Number(galleryForm.sort_order || 0),
       }),
     });
+    if (!res.ok) {
+      setErrMsg(await readError(res, 'Failed to save gallery image.'));
+      return;
+    }
     setGalleryForm(null);
-    setMsg('Gallery updated.');
+    setMsg('Gallery updated and live on public website.');
     await loadData();
     await reloadStorefront();
   };
@@ -138,14 +207,29 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
           {msg}
         </div>
       )}
+      {errMsg && !galleryForm && (
+        <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+          {errMsg}
+        </div>
+      )}
 
       {mode === 'slides' && (
         <div className="space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Homepage Slider Management (3 Slide Positions)</h1>
-            <p className="text-xs text-neutral-400 mt-1">
-              Edit headlines, descriptions, CTA buttons, images, order, and active state for all three homepage hero slides.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-white">Homepage Slider Management (3 Slide Positions)</h1>
+              <p className="text-xs text-neutral-400 mt-1">
+                Edit headlines, descriptions, CTA buttons, images, order, and active state for all three homepage hero slides.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={saveAllSlides}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer self-start sm:self-auto"
+            >
+              <Save className="w-4 h-4" />
+              Save All Slides
+            </button>
           </div>
 
           <div className="space-y-5">
@@ -195,18 +279,25 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
                     </div>
                     <label className="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded bg-white/10 text-xs font-semibold cursor-pointer hover:bg-[#FFD700] hover:text-[#080808]">
                       <Upload className="w-3.5 h-3.5" />
-                      Replace Slide Image
+                      {uploadingKey === `slide-${slide.id}` ? 'Uploading & Saving...' : 'Replace Slide Image'}
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         className="hidden"
+                        disabled={uploadingKey === `slide-${slide.id}`}
                         onChange={async (e) => {
                           const f = e.target.files?.[0];
+                          e.target.value = '';
                           if (!f) return;
-                          const url = await uploadImage(f);
+                          const url = await uploadImage(f, `slide-${slide.id}`);
                           if (url) {
+                            const updatedSlide = { ...slide, image_url: url };
                             setSlides((prev) =>
-                              prev.map((s) => (s.id === slide.id ? { ...s, image_url: url } : s))
+                              prev.map((s) => (s.id === slide.id ? updatedSlide : s))
+                            );
+                            await saveSlide(
+                              updatedSlide,
+                              `Slide #${idx + 1} image uploaded and published to public website.`
                             );
                           }
                         }}
@@ -326,37 +417,51 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
                   className="w-full px-3.5 py-2.5 rounded-lg bg-[#080808] border border-white/15 text-sm text-white"
                 />
                 {(row.image_url || row.key === 'home_intro_heading' || row.key === 'event_promo_heading' || row.key === 'about_intro') && (
-                  <div className="flex flex-col sm:flex-row gap-2 items-center">
-                    <input
-                      type="text"
-                      value={row.image_url}
-                      onChange={(e) =>
-                        setContentRows((prev) =>
-                          prev.map((c) => (c.key === row.key ? { ...c, image_url: e.target.value } : c))
-                        )
-                      }
-                      placeholder="Section Image URL"
-                      className="flex-1 w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-xs text-white"
-                    />
-                    <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-white/10 text-xs font-semibold cursor-pointer">
-                      <Upload className="w-3.5 h-3.5" />
-                      Upload Image
+                  <div className="space-y-2">
+                    {row.image_url && (
+                      <div className="w-36 aspect-[16/10] rounded-lg overflow-hidden bg-[#181818]">
+                        <FoodImage src={row.image_url} alt={row.label} />
+                      </div>
+                    )}
+                    <div className="flex flex-col sm:flex-row gap-2 items-center">
                       <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const url = await uploadImage(f);
-                          if (url) {
-                            setContentRows((prev) =>
-                              prev.map((c) => (c.key === row.key ? { ...c, image_url: url } : c))
-                            );
-                          }
-                        }}
+                        type="text"
+                        value={row.image_url}
+                        onChange={(e) =>
+                          setContentRows((prev) =>
+                            prev.map((c) => (c.key === row.key ? { ...c, image_url: e.target.value } : c))
+                          )
+                        }
+                        placeholder="Section Image URL"
+                        className="flex-1 w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-xs text-white"
                       />
-                    </label>
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-white/10 text-xs font-semibold cursor-pointer hover:bg-[#FFD700] hover:text-[#080808]">
+                        <Upload className="w-3.5 h-3.5" />
+                        {uploadingKey === `content-${row.key}` ? 'Uploading & Saving...' : 'Upload Image'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          disabled={uploadingKey === `content-${row.key}`}
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!f) return;
+                            const url = await uploadImage(f, `content-${row.key}`);
+                            if (url) {
+                              const updatedRow = { ...row, image_url: url };
+                              setContentRows((prev) =>
+                                prev.map((c) => (c.key === row.key ? updatedRow : c))
+                              );
+                              await saveContentRows(
+                                [updatedRow],
+                                `${row.label} image uploaded and published to public website.`
+                              );
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
                   </div>
                 )}
               </div>
@@ -376,7 +481,9 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
             </div>
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setErrMsg(null);
+                setMsg(null);
                 setGalleryForm({
                   title: '',
                   description: '',
@@ -384,8 +491,8 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
                   image_url: '',
                   sort_order: String(gallery.length + 1),
                   is_active: true,
-                })
-              }
+                });
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -409,7 +516,9 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      setErrMsg(null);
+                      setMsg(null);
                       setGalleryForm({
                         id: img.id,
                         title: img.title,
@@ -418,16 +527,23 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
                         image_url: img.image_url,
                         sort_order: String(img.sort_order),
                         is_active: img.is_active === 1,
-                      })
-                    }
-                    className="flex-1 py-1.5 rounded bg-white/10 text-xs font-semibold cursor-pointer"
+                      });
+                    }}
+                    className="flex-1 py-1.5 rounded bg-white/10 text-xs font-semibold cursor-pointer hover:bg-[#FFD700] hover:text-[#080808]"
                   >
                     Edit / Replace
                   </button>
                   <button
                     type="button"
                     onClick={async () => {
-                      await adminFetch(`/api/admin/gallery/${img.id}`, { method: 'DELETE' });
+                      setErrMsg(null);
+                      setMsg(null);
+                      const res = await adminFetch(`/api/admin/gallery/${img.id}`, { method: 'DELETE' });
+                      if (!res.ok) {
+                        setErrMsg(await readError(res, 'Failed to delete gallery photo.'));
+                        return;
+                      }
+                      setMsg('Gallery photo deleted.');
                       await loadData();
                       await reloadStorefront();
                     }}
@@ -441,9 +557,19 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
           </div>
 
           {galleryForm && (
-            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-              <form onSubmit={saveGalleryItem} className="bg-[#111111] border border-white/15 rounded-2xl max-w-lg w-full p-6 space-y-3">
+            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+              <form onSubmit={saveGalleryItem} className="bg-[#111111] border border-white/15 rounded-2xl max-w-lg w-full p-6 space-y-3 my-8">
                 <h3 className="font-bold text-white">{galleryForm.id ? 'Edit Gallery Photo' : 'Add Gallery Photo'}</h3>
+                {errMsg && (
+                  <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+                    {errMsg}
+                  </div>
+                )}
+                {galleryForm.image_url && (
+                  <div className="aspect-[16/9] rounded-lg overflow-hidden bg-[#181818]">
+                    <FoodImage src={galleryForm.image_url} alt={galleryForm.title || 'Gallery preview'} />
+                  </div>
+                )}
                 <input
                   type="text"
                   required
@@ -476,18 +602,20 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
                     onChange={(e) => setGalleryForm({ ...galleryForm, image_url: e.target.value })}
                     className="flex-1 px-3 py-2 rounded bg-[#080808] border border-white/15 text-xs text-white"
                   />
-                  <label className="inline-flex items-center gap-1 px-3 py-2 rounded bg-white/10 text-xs cursor-pointer">
+                  <label className="inline-flex items-center gap-1 px-3 py-2 rounded bg-white/10 text-xs cursor-pointer hover:bg-[#FFD700] hover:text-[#080808]">
                     <Upload className="w-3.5 h-3.5" />
-                    Upload
+                    {uploadingKey === 'gallery' ? 'Uploading...' : 'Upload'}
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="hidden"
+                      disabled={uploadingKey === 'gallery'}
                       onChange={async (e) => {
                         const f = e.target.files?.[0];
+                        e.target.value = '';
                         if (!f) return;
-                        const url = await uploadImage(f);
-                        if (url) setGalleryForm({ ...galleryForm, image_url: url });
+                        const url = await uploadImage(f, 'gallery');
+                        if (url) setGalleryForm((prev) => (prev ? { ...prev, image_url: url } : prev));
                       }}
                     />
                   </label>
@@ -516,7 +644,7 @@ export function ContentCmsSection({ mode }: { mode: 'homepage' | 'slides' | 'gal
                   <button type="button" onClick={() => setGalleryForm(null)} className="px-4 py-2 rounded border border-white/15 text-xs cursor-pointer">
                     Cancel
                   </button>
-                  <button type="submit" className="px-4 py-2 rounded bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer">
+                  <button type="submit" disabled={uploadingKey === 'gallery'} className="px-4 py-2 rounded bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer disabled:opacity-50">
                     Save Photo
                   </button>
                 </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
 
 interface FoodImageProps {
@@ -10,6 +10,10 @@ interface FoodImageProps {
 
 export function FoodImage({ src, alt, className = 'w-full h-full object-cover', fallbackLabel }: FoodImageProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     return (

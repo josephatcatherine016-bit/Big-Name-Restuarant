@@ -11,6 +11,7 @@ export function AdminLoginPage() {
 
   const [checkingStatus, setCheckingStatus] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [authProvider, setAuthProvider] = useState<'local' | 'supabase'>('local');
   const [mode, setMode] = useState<'login' | 'setup' | 'forgot'>('login');
 
   const [username, setUsername] = useState('');
@@ -23,6 +24,7 @@ export function AdminLoginPage() {
   // Forgot/Reset fields
   const [resetIdentifier, setResetIdentifier] = useState('');
   const [resetToken, setResetToken] = useState('');
+  const [recoveryAccessToken, setRecoveryAccessToken] = useState('');
   const [recoveryKey, setRecoveryKey] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [resetStep, setResetStep] = useState<'request' | 'apply'>('request');
@@ -41,10 +43,26 @@ export function AdminLoginPage() {
       navigate('/admin/overview', { replace: true });
       return;
     }
+
+    // Detect Supabase recovery link hash (#access_token=...&type=recovery)
+    if (window.location.hash) {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const hashToken = hashParams.get('access_token');
+      const hashType = hashParams.get('type');
+      if (hashToken && hashType === 'recovery') {
+        setRecoveryAccessToken(hashToken);
+        setMode('forgot');
+        setResetStep('apply');
+        setInfoMsg('Recovery session verified. Set your new administrator password below.');
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    }
+
     fetch('/api/admin/auth/status')
       .then((r) => r.json())
       .then((json) => {
         setNeedsSetup(Boolean(json.needsSetup));
+        setAuthProvider(json.authProvider === 'supabase' ? 'supabase' : 'local');
         if (json.needsSetup) setMode('setup');
       })
       .catch(() => {})
@@ -136,6 +154,7 @@ export function AdminLoginPage() {
         body: JSON.stringify({
           username: resetIdentifier,
           token: resetToken,
+          accessToken: recoveryAccessToken || undefined,
           recoveryKey,
           newPassword,
         }),
@@ -146,6 +165,7 @@ export function AdminLoginPage() {
         return;
       }
       setInfoMsg(json.message);
+      setRecoveryAccessToken('');
       setMode('login');
     } catch {
       setError('Network error resetting password.');
@@ -217,9 +237,14 @@ export function AdminLoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-neutral-300">Email (Optional — for password recovery)</label>
+              <label className="text-xs font-medium text-neutral-300">
+                {authProvider === 'supabase'
+                  ? 'Email (Required for Supabase Auth) *'
+                  : 'Email (Optional — for password recovery)'}
+              </label>
               <input
                 type="email"
+                required={authProvider === 'supabase'}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="owner@example.com"
@@ -297,24 +322,28 @@ export function AdminLoginPage() {
             ) : (
               <form onSubmit={handleApplyReset} className="space-y-3">
                 {infoMsg && <p className="text-xs text-[#FFD700]">{infoMsg}</p>}
-                <div className="space-y-1">
-                  <label className="text-xs text-neutral-300">Email Reset Token (or leave empty if using Recovery Key)</label>
-                  <input
-                    type="text"
-                    value={resetToken}
-                    onChange={(e) => setResetToken(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#080808] border border-white/15 text-sm text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs text-neutral-300">Server Recovery Key (ADMIN_RECOVERY_KEY, optional)</label>
-                  <input
-                    type="password"
-                    value={recoveryKey}
-                    onChange={(e) => setRecoveryKey(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#080808] border border-white/15 text-sm text-white"
-                  />
-                </div>
+                {!recoveryAccessToken && authProvider === 'local' && (
+                  <div className="space-y-1">
+                    <label className="text-xs text-neutral-300">Email Reset Token (or leave empty if using Recovery Key)</label>
+                    <input
+                      type="text"
+                      value={resetToken}
+                      onChange={(e) => setResetToken(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg bg-[#080808] border border-white/15 text-sm text-white"
+                    />
+                  </div>
+                )}
+                {!recoveryAccessToken && (
+                  <div className="space-y-1">
+                    <label className="text-xs text-neutral-300">Server Recovery Key (ADMIN_RECOVERY_KEY, optional)</label>
+                    <input
+                      type="password"
+                      value={recoveryKey}
+                      onChange={(e) => setRecoveryKey(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg bg-[#080808] border border-white/15 text-sm text-white"
+                    />
+                  </div>
+                )}
                 <div className="space-y-1">
                   <label className="text-xs text-neutral-300">New Password (min 8 chars) *</label>
                   <input
@@ -340,6 +369,7 @@ export function AdminLoginPage() {
               type="button"
               onClick={() => {
                 setMode('login');
+                setRecoveryAccessToken('');
                 setError(null);
               }}
               className="w-full text-xs text-neutral-400 hover:text-white cursor-pointer"
@@ -356,7 +386,9 @@ export function AdminLoginPage() {
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-neutral-300">Username</label>
+              <label className="text-xs font-medium text-neutral-300">
+                {authProvider === 'supabase' ? 'Username or Email' : 'Username'}
+              </label>
               <input
                 type="text"
                 required

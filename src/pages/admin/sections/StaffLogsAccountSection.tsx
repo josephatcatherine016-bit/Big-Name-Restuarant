@@ -228,7 +228,7 @@ export function StaffLogsAccountSection({ mode }: { mode: 'staff' | 'logs' | 'ac
                 />
                 <input
                   type="email"
-                  placeholder="Email (optional)"
+                  placeholder="Email (required when Supabase Auth is active)"
                   value={staffForm.email}
                   onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
                   className="w-full px-3 py-2 rounded bg-[#080808] border border-white/15 text-sm text-white"

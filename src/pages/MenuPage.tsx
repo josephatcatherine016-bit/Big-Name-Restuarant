@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, Search, SlidersHorizontal } from 'lucide-react';
 import { useStorefront } from '../context/StorefrontContext';
@@ -7,11 +7,15 @@ import { MenuCard } from '../components/MenuCard';
 export function MenuPage() {
   const { data, loading, getSetting } = useStorefront();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialCat = searchParams.get('category') || 'all';
+  const urlCategory = searchParams.get('category') || 'all';
 
-  const [selectedCategory, setSelectedCategory] = useState(initialCat);
+  const [selectedCategory, setSelectedCategory] = useState(urlCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default');
+
+  useEffect(() => {
+    setSelectedCategory(urlCategory);
+  }, [urlCategory]);
 
   const categories = data?.categories ?? [];
   const menuItems = data?.menuItems ?? [];

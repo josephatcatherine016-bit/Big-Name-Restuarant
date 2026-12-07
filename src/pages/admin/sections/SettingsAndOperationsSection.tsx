@@ -3,6 +3,7 @@ import { Plus, Save, Trash2, Upload } from 'lucide-react';
 import { useAdminAuth } from '../../../context/AdminAuthContext';
 import { formatNaira, useStorefront } from '../../../context/StorefrontContext';
 import type { DeliveryZone } from '../../../types';
+import { uploadAdminImage } from '../../../lib/uploadAdminImage';
 
 interface EventRow {
   id: number;
@@ -52,6 +53,17 @@ export function SettingsAndOperationsSection({
   const [events, setEvents] = useState<EventRow[]>([]);
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  const readError = async (res: Response, fallback: string) => {
+    try {
+      const json = await res.json();
+      return json.error || fallback;
+    } catch {
+      return fallback;
+    }
+  };
 
   const loadData = useCallback(async () => {
     if (mode === 'events') {
@@ -71,29 +83,38 @@ export function SettingsAndOperationsSection({
   }, [adminFetch, mode]);
 
   useEffect(() => {
+    setMsg(null);
+    setErrMsg(null);
     void loadData();
   }, [loadData]);
 
-  const saveSettings = async (keysToSave: string[]) => {
+  const saveSettings = async (keysToSave: string[], overrideValues?: Record<string, string>, customMessage?: string) => {
+    setErrMsg(null);
+    setMsg(null);
     const subset: Record<string, string> = {};
-    for (const k of keysToSave) subset[k] = settings[k] ?? '';
+    for (const k of keysToSave) subset[k] = overrideValues?.[k] ?? settings[k] ?? '';
     const res = await adminFetch('/api/admin/settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ settings: subset }),
     });
-    if (res.ok) {
-      setMsg('Settings saved and updated across the public website.');
-      await reloadStorefront();
+    if (!res.ok) {
+      setErrMsg(await readError(res, 'Failed to save settings.'));
+      return false;
     }
+    setMsg(customMessage || 'Settings saved and updated across the public website.');
+    await reloadStorefront();
+    return true;
   };
 
   const saveZone = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!zoneForm) return;
+    setErrMsg(null);
+    setMsg(null);
     const url = zoneForm.id ? `/api/admin/delivery-zones/${zoneForm.id}` : '/api/admin/delivery-zones';
     const method = zoneForm.id ? 'PUT' : 'POST';
-    await adminFetch(url, {
+    const res = await adminFetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -104,6 +125,10 @@ export function SettingsAndOperationsSection({
         is_active: zoneForm.is_active,
       }),
     });
+    if (!res.ok) {
+      setErrMsg(await readError(res, 'Failed to save delivery zone.'));
+      return;
+    }
     setZoneForm(null);
     setMsg('Delivery zone saved.');
     await loadData();
@@ -111,12 +136,20 @@ export function SettingsAndOperationsSection({
   };
 
   const uploadLogo = async (file: File) => {
-    const fd = new FormData();
-    fd.append('image', file);
-    const res = await adminFetch('/api/admin/upload', { method: 'POST', body: fd });
-    if (res.ok) {
-      const url = (await res.json()).url as string;
-      setSettings((s) => ({ ...s, logo_url: url }));
+    setErrMsg(null);
+    setMsg(null);
+    setUploadingLogo(true);
+    try {
+      const result = await uploadAdminImage(adminFetch, file);
+      if (result.url) {
+        const nextUrl = result.url;
+        setSettings((s) => ({ ...s, logo_url: nextUrl }));
+        await saveSettings(['logo_url'], { logo_url: nextUrl }, 'Restaurant logo uploaded and live on public website.');
+      } else {
+        setErrMsg(result.error || 'Logo upload failed. Please try again.');
+      }
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -125,6 +158,11 @@ export function SettingsAndOperationsSection({
       {msg && (
         <div className="p-3 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-xs text-emerald-200">
           {msg}
+        </div>
+      )}
+      {errMsg && !zoneForm && (
+        <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+          {errMsg}
         </div>
       )}
 
@@ -299,15 +337,17 @@ export function SettingsAndOperationsSection({
             <h2 className="text-lg font-bold text-white">Delivery Zones &amp; Fees</h2>
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setErrMsg(null);
+                setMsg(null);
                 setZoneForm({
                   name: '',
                   fee: '',
                   min_order_amount: '0',
                   estimated_time: '',
                   is_active: true,
-                })
-              }
+                });
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#FFD700] text-[#080808] text-xs font-bold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -338,7 +378,9 @@ export function SettingsAndOperationsSection({
                     <td className="py-3 px-4 text-right space-x-2">
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          setErrMsg(null);
+                          setMsg(null);
                           setZoneForm({
                             id: z.id,
                             name: z.name,
@@ -346,8 +388,8 @@ export function SettingsAndOperationsSection({
                             min_order_amount: String(z.min_order_amount),
                             estimated_time: z.estimated_time,
                             is_active: z.is_active === 1,
-                          })
-                        }
+                          });
+                        }}
                         className="px-3 py-1 rounded bg-white/10 text-xs cursor-pointer"
                       >
                         Edit
@@ -355,7 +397,14 @@ export function SettingsAndOperationsSection({
                       <button
                         type="button"
                         onClick={async () => {
-                          await adminFetch(`/api/admin/delivery-zones/${z.id}`, { method: 'DELETE' });
+                          setErrMsg(null);
+                          setMsg(null);
+                          const res = await adminFetch(`/api/admin/delivery-zones/${z.id}`, { method: 'DELETE' });
+                          if (!res.ok) {
+                            setErrMsg(await readError(res, 'Failed to delete delivery zone.'));
+                            return;
+                          }
+                          setMsg('Delivery zone deleted.');
                           await loadData();
                           await reloadStorefront();
                         }}
@@ -374,6 +423,11 @@ export function SettingsAndOperationsSection({
             <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
               <form onSubmit={saveZone} className="bg-[#111111] border border-white/15 rounded-2xl max-w-md w-full p-6 space-y-3">
                 <h3 className="font-bold text-white">{zoneForm.id ? 'Edit Delivery Zone' : 'Add Delivery Zone'}</h3>
+                {errMsg && (
+                  <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+                    {errMsg}
+                  </div>
+                )}
                 <input
                   type="text"
                   required
@@ -444,11 +498,17 @@ export function SettingsAndOperationsSection({
                     <select
                       value={ev.status}
                       onChange={async (e) => {
-                        await adminFetch(`/api/admin/events/${ev.id}`, {
+                        setErrMsg(null);
+                        setMsg(null);
+                        const res = await adminFetch(`/api/admin/events/${ev.id}`, {
                           method: 'PATCH',
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({ status: e.target.value, admin_notes: ev.admin_notes || '' }),
                         });
+                        if (!res.ok) {
+                          setErrMsg(await readError(res, 'Failed to update event enquiry status.'));
+                          return;
+                        }
                         setMsg('Event enquiry status updated.');
                         await loadData();
                       }}
@@ -490,11 +550,18 @@ export function SettingsAndOperationsSection({
                     <select
                       value={m.status}
                       onChange={async (e) => {
-                        await adminFetch(`/api/admin/messages/${m.id}`, {
+                        setErrMsg(null);
+                        setMsg(null);
+                        const res = await adminFetch(`/api/admin/messages/${m.id}`, {
                           method: 'PATCH',
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({ status: e.target.value, admin_reply_note: m.admin_reply_note || '' }),
                         });
+                        if (!res.ok) {
+                          setErrMsg(await readError(res, 'Failed to update message status.'));
+                          return;
+                        }
+                        setMsg('Message status updated.');
                         await loadData();
                       }}
                       className="px-3 py-1 rounded bg-[#080808] border border-white/15 text-xs text-white h-fit"
@@ -518,6 +585,11 @@ export function SettingsAndOperationsSection({
           <div className="space-y-3 text-sm">
             <div>
               <label className="text-xs text-neutral-300">Restaurant Logo URL (Upload to Replace)</label>
+              {settings.logo_url && (
+                <div className="mt-2 mb-2 inline-flex items-center justify-center p-2 rounded-lg bg-[#080808] border border-white/10">
+                  <img src={settings.logo_url} alt="Restaurant Logo Preview" className="h-12 w-auto object-contain" />
+                </div>
+              )}
               <div className="flex gap-2 mt-1">
                 <input
                   type="text"
@@ -525,15 +597,17 @@ export function SettingsAndOperationsSection({
                   onChange={(e) => setSettings({ ...settings, logo_url: e.target.value })}
                   className="flex-1 px-3 py-2 rounded-lg bg-[#080808] border border-white/15 text-xs text-white"
                 />
-                <label className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-white/10 text-xs cursor-pointer">
+                <label className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-white/10 text-xs cursor-pointer hover:bg-[#FFD700] hover:text-[#080808]">
                   <Upload className="w-3.5 h-3.5" />
-                  Upload
+                  {uploadingLogo ? 'Uploading...' : 'Upload'}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     className="hidden"
+                    disabled={uploadingLogo}
                     onChange={(e) => {
                       const f = e.target.files?.[0];
+                      e.target.value = '';
                       if (f) void uploadLogo(f);
                     }}
                   />

@@ -13,7 +13,7 @@ import {
   requireAdminAuth,
   verifyPassword,
 } from '../auth.ts';
-import { db, publicUploadsDir, receiptsDir } from '../db.ts';
+import { checkpointDb, db, publicUploadsDir, receiptsDir } from '../db.ts';
 import { formatNaira, sendCustomerEmail } from '../notify.ts';
 
 export const adminRouter = Router();
@@ -45,17 +45,31 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+function parseOptionalInt(value: unknown): number | null {
+  if (value === '' || value === null || value === undefined) return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? Math.round(num) : null;
+}
+
+function parseIntOrZero(value: unknown): number {
+  const num = Number(value);
+  return Number.isFinite(num) ? Math.round(num) : 0;
+}
+
 // ==========================================
 // AUTHENTICATION ROUTES
 // ==========================================
 
-adminRouter.get('/auth/status', (_req, res) => {
+adminRouter.get('/auth/status', (req, res) => {
   ensureEnvAdminSeeded();
   const count = getAdminCount();
   const envConfigured = Boolean(process.env.ADMIN_USERNAME?.trim() && process.env.ADMIN_PASSWORD?.trim());
   res.json({
     needsSetup: count === 0 && !envConfigured,
     envManaged: envConfigured,
+    authProvider: 'local',
+    supabaseConfigured: Boolean(req.app.locals.supabaseConfigured),
+    supabaseSchemaReady: Boolean(req.app.locals.supabaseSchemaReady),
   });
 });
 
@@ -311,6 +325,32 @@ adminRouter.post('/upload', requireAdminAuth(), (req: AdminRequest, res) => {
     logActivity(req.adminUser!.username, 'UPLOAD_IMAGE', 'media', req.file.filename, url);
     res.json({ url });
   });
+});
+
+adminRouter.post('/upload-base64', requireAdminAuth(), (req: AdminRequest, res) => {
+  try {
+    const dataUrl = String(req.body?.dataUrl ?? '');
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!match) {
+      res.status(400).json({ error: 'Only JPG, PNG, or WEBP images are allowed.' });
+      return;
+    }
+    const mime = match[1];
+    const buffer = Buffer.from(match[2], 'base64');
+    if (buffer.length === 0 || buffer.length > 6 * 1024 * 1024) {
+      res.status(400).json({ error: 'Image must be smaller than 6MB.' });
+      return;
+    }
+    const ext = mime === 'image/png' ? '.png' : mime === 'image/webp' ? '.webp' : '.jpg';
+    const fileName = `media-${crypto.randomUUID()}${ext}`;
+    fs.writeFileSync(path.join(publicUploadsDir, fileName), buffer);
+    const url = `/uploads/${fileName}`;
+    logActivity(req.adminUser!.username, 'UPLOAD_IMAGE', 'media', fileName, url);
+    res.json({ url });
+  } catch (err) {
+    console.error('Base64 upload error:', err);
+    res.status(500).json({ error: 'Image upload failed.' });
+  }
 });
 
 // ==========================================
@@ -685,7 +725,7 @@ adminRouter.post('/categories', requireAdminAuth('menu'), (req: AdminRequest, re
     const name = String(req.body?.name ?? '').trim();
     const description = String(req.body?.description ?? '').trim();
     const imageUrl = String(req.body?.image_url ?? '').trim();
-    const sortOrder = Number(req.body?.sort_order ?? 0);
+    const sortOrder = parseIntOrZero(req.body?.sort_order);
     const isActive = req.body?.is_active === false ? 0 : 1;
     const isAlcoholic = req.body?.is_alcoholic ? 1 : 0;
 
@@ -705,6 +745,7 @@ adminRouter.post('/categories', requireAdminAuth('menu'), (req: AdminRequest, re
       .run(name, slug, description, imageUrl, sortOrder, isActive, isAlcoholic);
 
     logActivity(req.adminUser!.username, 'CREATE_CATEGORY', 'category', Number(info.lastInsertRowid), name);
+    checkpointDb();
     res.status(201).json({ id: Number(info.lastInsertRowid), slug });
   } catch (err) {
     console.error('Create category error:', err);
@@ -718,7 +759,7 @@ adminRouter.put('/categories/:id', requireAdminAuth('menu'), (req: AdminRequest,
     const name = String(req.body?.name ?? '').trim();
     const description = String(req.body?.description ?? '').trim();
     const imageUrl = String(req.body?.image_url ?? '').trim();
-    const sortOrder = Number(req.body?.sort_order ?? 0);
+    const sortOrder = parseIntOrZero(req.body?.sort_order);
     const isActive = req.body?.is_active ? 1 : 0;
     const isAlcoholic = req.body?.is_alcoholic ? 1 : 0;
 
@@ -727,13 +768,21 @@ adminRouter.put('/categories/:id', requireAdminAuth('menu'), (req: AdminRequest,
       return;
     }
 
-    db.prepare(`
-      UPDATE categories
-      SET name = ?, description = ?, image_url = ?, sort_order = ?, is_active = ?, is_alcoholic = ?
-      WHERE id = ?
-    `).run(name, description, imageUrl, sortOrder, isActive, isAlcoholic, id);
+    const result = db
+      .prepare(`
+        UPDATE categories
+        SET name = ?, description = ?, image_url = ?, sort_order = ?, is_active = ?, is_alcoholic = ?
+        WHERE id = ?
+      `)
+      .run(name, description, imageUrl, sortOrder, isActive, isAlcoholic, id);
+
+    if (result.changes === 0) {
+      res.status(404).json({ error: 'Category not found.' });
+      return;
+    }
 
     logActivity(req.adminUser!.username, 'UPDATE_CATEGORY', 'category', id, name);
+    checkpointDb();
     res.json({ message: 'Category updated.' });
   } catch (err) {
     console.error('Update category error:', err);
@@ -755,6 +804,7 @@ adminRouter.delete('/categories/:id', requireAdminAuth('menu'), (req: AdminReque
     }
     db.prepare('DELETE FROM categories WHERE id = ?').run(id);
     logActivity(req.adminUser!.username, 'DELETE_CATEGORY', 'category', id);
+    checkpointDb();
     res.json({ message: 'Category deleted.' });
   } catch (err) {
     console.error('Delete category error:', err);
@@ -799,15 +849,15 @@ adminRouter.post('/menu', requireAdminAuth('menu'), (req: AdminRequest, res) => 
     const categoryId = Number(body.category_id);
     const description = String(body.description ?? '').trim();
     const imageUrl = String(body.image_url ?? '').trim();
-    const price = body.price !== '' && body.price != null ? Math.round(Number(body.price)) : null;
-    const promoPrice = body.promo_price !== '' && body.promo_price != null ? Math.round(Number(body.promo_price)) : null;
-    const isAvailable = body.is_available === false ? 0 : 1;
+    const price = parseOptionalInt(body.price);
+    const promoPrice = parseOptionalInt(body.promo_price);
+    const isAvailable = body.is_available === false || body.is_available === 0 ? 0 : 1;
     const isFeatured = body.is_featured ? 1 : 0;
     const isAlcoholic = body.is_alcoholic ? 1 : 0;
     const requiresSwallow = body.requires_swallow ? 1 : 0;
-    const sortOrder = Number(body.sort_order ?? 0);
+    const sortOrder = parseIntOrZero(body.sort_order);
 
-    if (!name || !categoryId) {
+    if (!name || !Number.isFinite(categoryId) || categoryId <= 0) {
       res.status(400).json({ error: 'Item name and category are required.' });
       return;
     }
@@ -849,7 +899,7 @@ adminRouter.post('/menu', requireAdminAuth('menu'), (req: AdminRequest, res) => 
           insertVar.run(
             itemId,
             v.name.trim(),
-            v.price != null && String(v.price) !== '' ? Math.round(Number(v.price)) : null,
+            parseOptionalInt(v.price),
             v.is_available === false ? 0 : 1,
             idx
           );
@@ -863,12 +913,13 @@ adminRouter.post('/menu', requireAdminAuth('menu'), (req: AdminRequest, res) => 
       );
       body.extras.forEach((e: { name: string; price?: number; is_available?: boolean }, idx: number) => {
         if (e.name?.trim()) {
-          insertExt.run(itemId, e.name.trim(), Math.round(Number(e.price ?? 0)), e.is_available === false ? 0 : 1, idx);
+          insertExt.run(itemId, e.name.trim(), parseIntOrZero(e.price), e.is_available === false ? 0 : 1, idx);
         }
       });
     }
 
     logActivity(req.adminUser!.username, 'CREATE_MENU_ITEM', 'menu_item', itemId, name);
+    checkpointDb();
     res.status(201).json({ id: itemId });
   } catch (err) {
     console.error('Create menu item error:', err);
@@ -884,39 +935,46 @@ adminRouter.put('/menu/:id', requireAdminAuth('menu'), (req: AdminRequest, res) 
     const categoryId = Number(body.category_id);
     const description = String(body.description ?? '').trim();
     const imageUrl = String(body.image_url ?? '').trim();
-    const price = body.price !== '' && body.price != null ? Math.round(Number(body.price)) : null;
-    const promoPrice = body.promo_price !== '' && body.promo_price != null ? Math.round(Number(body.promo_price)) : null;
+    const price = parseOptionalInt(body.price);
+    const promoPrice = parseOptionalInt(body.promo_price);
     const isAvailable = body.is_available ? 1 : 0;
     const isFeatured = body.is_featured ? 1 : 0;
     const isAlcoholic = body.is_alcoholic ? 1 : 0;
     const requiresSwallow = body.requires_swallow ? 1 : 0;
-    const sortOrder = Number(body.sort_order ?? 0);
+    const sortOrder = parseIntOrZero(body.sort_order);
 
-    if (!name || !categoryId) {
+    if (!name || !Number.isFinite(categoryId) || categoryId <= 0) {
       res.status(400).json({ error: 'Item name and category are required.' });
       return;
     }
 
-    db.prepare(`
-      UPDATE menu_items
-      SET category_id = ?, name = ?, description = ?, image_url = ?, price = ?, promo_price = ?,
-          is_available = ?, is_featured = ?, is_alcoholic = ?, requires_swallow = ?, sort_order = ?,
-          updated_at = datetime('now')
-      WHERE id = ?
-    `).run(
-      categoryId,
-      name,
-      description,
-      imageUrl,
-      price,
-      promoPrice,
-      isAvailable,
-      isFeatured,
-      isAlcoholic,
-      requiresSwallow,
-      sortOrder,
-      id
-    );
+    const upd = db
+      .prepare(`
+        UPDATE menu_items
+        SET category_id = ?, name = ?, description = ?, image_url = ?, price = ?, promo_price = ?,
+            is_available = ?, is_featured = ?, is_alcoholic = ?, requires_swallow = ?, sort_order = ?,
+            updated_at = datetime('now')
+        WHERE id = ?
+      `)
+      .run(
+        categoryId,
+        name,
+        description,
+        imageUrl,
+        price,
+        promoPrice,
+        isAvailable,
+        isFeatured,
+        isAlcoholic,
+        requiresSwallow,
+        sortOrder,
+        id
+      );
+
+    if (upd.changes === 0) {
+      res.status(404).json({ error: 'Menu item not found.' });
+      return;
+    }
 
     if (Array.isArray(body.variants)) {
       db.prepare('DELETE FROM menu_item_variants WHERE menu_item_id = ?').run(id);
@@ -928,7 +986,7 @@ adminRouter.put('/menu/:id', requireAdminAuth('menu'), (req: AdminRequest, res) 
           insertVar.run(
             id,
             v.name.trim(),
-            v.price != null && String(v.price) !== '' ? Math.round(Number(v.price)) : null,
+            parseOptionalInt(v.price),
             v.is_available === false ? 0 : 1,
             idx
           );
@@ -943,12 +1001,13 @@ adminRouter.put('/menu/:id', requireAdminAuth('menu'), (req: AdminRequest, res) 
       );
       body.extras.forEach((e: { name: string; price?: number; is_available?: boolean }, idx: number) => {
         if (e.name?.trim()) {
-          insertExt.run(id, e.name.trim(), Math.round(Number(e.price ?? 0)), e.is_available === false ? 0 : 1, idx);
+          insertExt.run(id, e.name.trim(), parseIntOrZero(e.price), e.is_available === false ? 0 : 1, idx);
         }
       });
     }
 
     logActivity(req.adminUser!.username, 'UPDATE_MENU_ITEM', 'menu_item', id, name);
+    checkpointDb();
     res.json({ message: 'Menu item updated.' });
   } catch (err) {
     console.error('Update menu item error:', err);
@@ -960,6 +1019,7 @@ adminRouter.delete('/menu/:id', requireAdminAuth('menu'), (req: AdminRequest, re
   const id = Number(req.params.id);
   db.prepare('DELETE FROM menu_items WHERE id = ?').run(id);
   logActivity(req.adminUser!.username, 'DELETE_MENU_ITEM', 'menu_item', id);
+  checkpointDb();
   res.json({ message: 'Menu item deleted.' });
 });
 
@@ -969,13 +1029,21 @@ adminRouter.patch('/pricing/bulk', requireAdminAuth('pricing'), (req: AdminReque
     const updateStmt = db.prepare(
       "UPDATE menu_items SET price = ?, promo_price = ?, is_available = COALESCE(?, is_available), updated_at = datetime('now') WHERE id = ?"
     );
-    for (const u of updates) {
-      const price = u.price !== '' && u.price != null ? Math.round(Number(u.price)) : null;
-      const promo = u.promo_price !== '' && u.promo_price != null ? Math.round(Number(u.promo_price)) : null;
-      const avail = u.is_available === undefined ? null : u.is_available ? 1 : 0;
-      updateStmt.run(price, promo, avail, Number(u.id));
+    db.exec('BEGIN');
+    try {
+      for (const u of updates) {
+        const price = parseOptionalInt(u.price);
+        const promo = parseOptionalInt(u.promo_price);
+        const avail = u.is_available === undefined ? null : u.is_available ? 1 : 0;
+        updateStmt.run(price, promo, avail, Number(u.id));
+      }
+      db.exec('COMMIT');
+    } catch (txErr) {
+      db.exec('ROLLBACK');
+      throw txErr;
     }
     logActivity(req.adminUser!.username, 'BULK_PRICE_UPDATE', 'pricing', null, `Updated ${updates.length} item(s)`);
+    checkpointDb();
     res.json({ message: `Updated ${updates.length} item price(s).` });
   } catch (err) {
     console.error('Bulk price update error:', err);
@@ -1169,20 +1237,27 @@ adminRouter.get('/slides', requireAdminAuth('content'), (_req, res) => {
 adminRouter.put('/slides/:id', requireAdminAuth('content'), (req: AdminRequest, res) => {
   const id = Number(req.params.id);
   const b = req.body ?? {};
-  db.prepare(`
-    UPDATE homepage_slides
-    SET headline = ?, description = ?, button_label = ?, button_link = ?, image_url = ?, is_enabled = ?, updated_at = datetime('now')
-    WHERE id = ?
-  `).run(
-    String(b.headline ?? '').trim(),
-    String(b.description ?? '').trim(),
-    String(b.button_label ?? '').trim(),
-    String(b.button_link ?? '/menu').trim(),
-    String(b.image_url ?? '').trim(),
-    b.is_enabled ? 1 : 0,
-    id
-  );
+  const result = db
+    .prepare(`
+      UPDATE homepage_slides
+      SET headline = ?, description = ?, button_label = ?, button_link = ?, image_url = ?, is_enabled = ?, updated_at = datetime('now')
+      WHERE id = ?
+    `)
+    .run(
+      String(b.headline ?? '').trim(),
+      String(b.description ?? '').trim(),
+      String(b.button_label ?? '').trim(),
+      String(b.button_link ?? '/menu').trim(),
+      String(b.image_url ?? '').trim(),
+      b.is_enabled ? 1 : 0,
+      id
+    );
+  if (result.changes === 0) {
+    res.status(404).json({ error: 'Slide not found.' });
+    return;
+  }
   logActivity(req.adminUser!.username, 'UPDATE_SLIDE', 'homepage_slide', id, b.headline);
+  checkpointDb();
   res.json({ message: 'Slide updated.' });
 });
 
@@ -1192,12 +1267,21 @@ adminRouter.patch('/slides/reorder', requireAdminAuth('content'), (req: AdminReq
     res.status(400).json({ error: 'All three slide IDs are required.' });
     return;
   }
-  // Temporarily offset slide_order to avoid unique constraint collision
-  db.prepare('UPDATE homepage_slides SET slide_order = slide_order + 100').run();
-  orderedIds.forEach((id, idx) => {
-    db.prepare('UPDATE homepage_slides SET slide_order = ? WHERE id = ?').run(idx + 1, id);
-  });
+  db.exec('BEGIN');
+  try {
+    db.prepare('UPDATE homepage_slides SET slide_order = slide_order + 100').run();
+    orderedIds.forEach((id, idx) => {
+      db.prepare('UPDATE homepage_slides SET slide_order = ? WHERE id = ?').run(idx + 1, id);
+    });
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    console.error('Reorder slides error:', err);
+    res.status(500).json({ error: 'Unable to reorder slides.' });
+    return;
+  }
   logActivity(req.adminUser!.username, 'REORDER_SLIDES', 'homepage_slide', null, orderedIds.join(','));
+  checkpointDb();
   res.json({ message: 'Slide order saved.' });
 });
 
@@ -1213,15 +1297,25 @@ adminRouter.put('/content', requireAdminAuth('content'), (req: AdminRequest, res
     SET content_value = ?, image_url = ?, is_visible = ?, updated_at = datetime('now')
     WHERE key = ?
   `);
-  for (const item of items) {
-    stmt.run(
-      String(item.content_value ?? ''),
-      String(item.image_url ?? ''),
-      item.is_visible === false || item.is_visible === 0 ? 0 : 1,
-      String(item.key)
-    );
+  db.exec('BEGIN');
+  try {
+    for (const item of items) {
+      stmt.run(
+        String(item.content_value ?? ''),
+        String(item.image_url ?? ''),
+        item.is_visible === false || item.is_visible === 0 ? 0 : 1,
+        String(item.key)
+      );
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    console.error('Update content error:', err);
+    res.status(500).json({ error: 'Unable to update website content.' });
+    return;
   }
   logActivity(req.adminUser!.username, 'UPDATE_CONTENT', 'website_content', null, `Updated ${items.length} content keys`);
+  checkpointDb();
   res.json({ message: 'Website content updated.' });
 });
 
@@ -1232,35 +1326,55 @@ adminRouter.get('/gallery', requireAdminAuth('content'), (_req, res) => {
 
 adminRouter.post('/gallery', requireAdminAuth('content'), (req: AdminRequest, res) => {
   const b = req.body ?? {};
+  const title = String(b.title ?? '').trim();
+  const imageUrl = String(b.image_url ?? '').trim();
+  if (!title || !imageUrl) {
+    res.status(400).json({ error: 'Gallery title and image are required.' });
+    return;
+  }
   const info = db
     .prepare('INSERT INTO gallery_images (title, description, category, image_url, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?)')
     .run(
-      String(b.title ?? '').trim(),
+      title,
       String(b.description ?? '').trim(),
-      String(b.category ?? 'Food Photography').trim(),
-      String(b.image_url ?? '').trim(),
-      Number(b.sort_order ?? 0),
+      String(b.category ?? 'Food Photography').trim() || 'Food Photography',
+      imageUrl,
+      parseIntOrZero(b.sort_order),
       b.is_active === false ? 0 : 1
     );
-  logActivity(req.adminUser!.username, 'ADD_GALLERY_IMAGE', 'gallery', Number(info.lastInsertRowid), b.title);
+  logActivity(req.adminUser!.username, 'ADD_GALLERY_IMAGE', 'gallery', Number(info.lastInsertRowid), title);
+  checkpointDb();
   res.status(201).json({ id: Number(info.lastInsertRowid) });
 });
 
 adminRouter.put('/gallery/:id', requireAdminAuth('content'), (req: AdminRequest, res) => {
   const id = Number(req.params.id);
   const b = req.body ?? {};
-  db.prepare(
-    'UPDATE gallery_images SET title = ?, description = ?, category = ?, image_url = ?, sort_order = ?, is_active = ? WHERE id = ?'
-  ).run(
-    String(b.title ?? '').trim(),
-    String(b.description ?? '').trim(),
-    String(b.category ?? 'Food Photography').trim(),
-    String(b.image_url ?? '').trim(),
-    Number(b.sort_order ?? 0),
-    b.is_active ? 1 : 0,
-    id
-  );
-  logActivity(req.adminUser!.username, 'UPDATE_GALLERY_IMAGE', 'gallery', id, b.title);
+  const title = String(b.title ?? '').trim();
+  const imageUrl = String(b.image_url ?? '').trim();
+  if (!title || !imageUrl) {
+    res.status(400).json({ error: 'Gallery title and image are required.' });
+    return;
+  }
+  const result = db
+    .prepare(
+      'UPDATE gallery_images SET title = ?, description = ?, category = ?, image_url = ?, sort_order = ?, is_active = ? WHERE id = ?'
+    )
+    .run(
+      title,
+      String(b.description ?? '').trim(),
+      String(b.category ?? 'Food Photography').trim() || 'Food Photography',
+      imageUrl,
+      parseIntOrZero(b.sort_order),
+      b.is_active ? 1 : 0,
+      id
+    );
+  if (result.changes === 0) {
+    res.status(404).json({ error: 'Gallery image not found.' });
+    return;
+  }
+  logActivity(req.adminUser!.username, 'UPDATE_GALLERY_IMAGE', 'gallery', id, title);
+  checkpointDb();
   res.json({ message: 'Gallery image updated.' });
 });
 
@@ -1268,6 +1382,7 @@ adminRouter.delete('/gallery/:id', requireAdminAuth('content'), (req: AdminReque
   const id = Number(req.params.id);
   db.prepare('DELETE FROM gallery_images WHERE id = ?').run(id);
   logActivity(req.adminUser!.username, 'DELETE_GALLERY_IMAGE', 'gallery', id);
+  checkpointDb();
   res.json({ message: 'Gallery image deleted.' });
 });
 
@@ -1284,10 +1399,20 @@ adminRouter.put('/settings', requireAdminAuth(), (req: AdminRequest, res) => {
     INSERT INTO restaurant_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')
   `);
-  for (const [key, value] of Object.entries(updates)) {
-    upsert.run(key, String(value ?? ''));
+  db.exec('BEGIN');
+  try {
+    for (const [key, value] of Object.entries(updates)) {
+      upsert.run(key, String(value ?? ''));
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    console.error('Update settings error:', err);
+    res.status(500).json({ error: 'Unable to save settings.' });
+    return;
   }
   logActivity(req.adminUser!.username, 'UPDATE_SETTINGS', 'settings', null, Object.keys(updates).join(', '));
+  checkpointDb();
   res.json({ message: 'Settings saved.' });
 });
 
@@ -1302,43 +1427,62 @@ adminRouter.get('/delivery-zones', requireAdminAuth(), (_req, res) => {
 
 adminRouter.post('/delivery-zones', requireAdminAuth(), (req: AdminRequest, res) => {
   const b = req.body ?? {};
-  const fee = b.fee !== '' && b.fee != null ? Math.round(Number(b.fee)) : null;
+  const name = String(b.name ?? '').trim();
+  if (!name) {
+    res.status(400).json({ error: 'Delivery zone name is required.' });
+    return;
+  }
+  const fee = parseOptionalInt(b.fee);
   const info = db
     .prepare('INSERT INTO delivery_zones (name, fee, min_order_amount, estimated_time, is_active, sort_order) VALUES (?, ?, ?, ?, ?, ?)')
     .run(
-      String(b.name ?? '').trim(),
+      name,
       fee,
-      Math.round(Number(b.min_order_amount ?? 0)),
+      parseIntOrZero(b.min_order_amount),
       String(b.estimated_time ?? '').trim(),
       b.is_active === false ? 0 : 1,
-      Number(b.sort_order ?? 0)
+      parseIntOrZero(b.sort_order)
     );
-  logActivity(req.adminUser!.username, 'CREATE_DELIVERY_ZONE', 'delivery_zone', Number(info.lastInsertRowid), b.name);
+  logActivity(req.adminUser!.username, 'CREATE_DELIVERY_ZONE', 'delivery_zone', Number(info.lastInsertRowid), name);
+  checkpointDb();
   res.status(201).json({ id: Number(info.lastInsertRowid) });
 });
 
 adminRouter.put('/delivery-zones/:id', requireAdminAuth(), (req: AdminRequest, res) => {
   const id = Number(req.params.id);
   const b = req.body ?? {};
-  const fee = b.fee !== '' && b.fee != null ? Math.round(Number(b.fee)) : null;
-  db.prepare(
-    'UPDATE delivery_zones SET name = ?, fee = ?, min_order_amount = ?, estimated_time = ?, is_active = ?, sort_order = ? WHERE id = ?'
-  ).run(
-    String(b.name ?? '').trim(),
-    fee,
-    Math.round(Number(b.min_order_amount ?? 0)),
-    String(b.estimated_time ?? '').trim(),
-    b.is_active ? 1 : 0,
-    Number(b.sort_order ?? 0),
-    id
-  );
-  logActivity(req.adminUser!.username, 'UPDATE_DELIVERY_ZONE', 'delivery_zone', id, b.name);
+  const name = String(b.name ?? '').trim();
+  if (!name) {
+    res.status(400).json({ error: 'Delivery zone name is required.' });
+    return;
+  }
+  const fee = parseOptionalInt(b.fee);
+  const result = db
+    .prepare(
+      'UPDATE delivery_zones SET name = ?, fee = ?, min_order_amount = ?, estimated_time = ?, is_active = ?, sort_order = ? WHERE id = ?'
+    )
+    .run(
+      name,
+      fee,
+      parseIntOrZero(b.min_order_amount),
+      String(b.estimated_time ?? '').trim(),
+      b.is_active ? 1 : 0,
+      parseIntOrZero(b.sort_order),
+      id
+    );
+  if (result.changes === 0) {
+    res.status(404).json({ error: 'Delivery zone not found.' });
+    return;
+  }
+  logActivity(req.adminUser!.username, 'UPDATE_DELIVERY_ZONE', 'delivery_zone', id, name);
+  checkpointDb();
   res.json({ message: 'Delivery zone updated.' });
 });
 
 adminRouter.delete('/delivery-zones/:id', requireAdminAuth(), (req: AdminRequest, res) => {
   const id = Number(req.params.id);
   db.prepare('DELETE FROM delivery_zones WHERE id = ?').run(id);
+  checkpointDb();
   res.json({ message: 'Delivery zone deleted.' });
 });
 

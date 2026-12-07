@@ -18,7 +18,17 @@ const dbPath = process.env.DB_PATH
 
 export const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL;');
+db.exec('PRAGMA synchronous = NORMAL;');
+db.exec('PRAGMA busy_timeout = 5000;');
 db.exec('PRAGMA foreign_keys = ON;');
+
+export function checkpointDb(): void {
+  try {
+    db.exec('PRAGMA wal_checkpoint(PASSIVE);');
+  } catch {
+    // Non-fatal if another reader holds a lock momentarily
+  }
+}
 
 export function initDatabase() {
   db.exec(`
@@ -324,6 +334,11 @@ export function initDatabase() {
   `);
 
   seedInitialData();
+  try {
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+  } catch {
+    // Ignore if checkpoint cannot truncate immediately
+  }
 }
 
 function seedInitialData() {

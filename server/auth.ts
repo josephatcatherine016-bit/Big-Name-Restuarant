@@ -55,21 +55,25 @@ export function ensureEnvAdminSeeded(): void {
   const envPass = process.env.ADMIN_PASSWORD?.trim();
   if (!envUser || !envPass) return;
 
-  const existing = db.prepare('SELECT id FROM profiles WHERE username = ?').get(envUser) as
-    | { id: number }
+  const existing = db.prepare('SELECT id, password_hash, is_active FROM profiles WHERE username = ?').get(envUser) as
+    | { id: number; password_hash: string; is_active: number }
     | undefined;
   const superRole = db.prepare("SELECT id FROM staff_roles WHERE name = 'Super Admin'").get() as
     | { id: number }
     | undefined;
   if (!superRole) return;
 
-  const hash = hashPassword(envPass);
   if (existing) {
-    db.prepare("UPDATE profiles SET password_hash = ?, is_active = 1, updated_at = datetime('now') WHERE id = ?").run(
-      hash,
-      existing.id
-    );
+    const needsUpdate = !verifyPassword(envPass, existing.password_hash) || existing.is_active !== 1;
+    if (needsUpdate) {
+      const hash = hashPassword(envPass);
+      db.prepare("UPDATE profiles SET password_hash = ?, is_active = 1, updated_at = datetime('now') WHERE id = ?").run(
+        hash,
+        existing.id
+      );
+    }
   } else {
+    const hash = hashPassword(envPass);
     db.prepare(
       'INSERT INTO profiles (username, full_name, email, password_hash, role_id, is_active) VALUES (?, ?, ?, ?, ?, 1)'
     ).run(envUser, 'Primary Administrator', null, hash, superRole.id);
