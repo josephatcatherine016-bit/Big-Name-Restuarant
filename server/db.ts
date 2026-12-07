@@ -2,7 +2,9 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const storageDir = path.resolve(process.cwd(), 'storage');
+const isVercel = Boolean(process.env.VERCEL);
+const repoStorageDir = path.resolve(process.cwd(), 'storage');
+const storageDir = isVercel ? path.join('/tmp', 'bigname-storage') : repoStorageDir;
 export const receiptsDir = path.join(storageDir, 'receipts');
 export const publicUploadsDir = path.join(storageDir, 'public-uploads');
 
@@ -15,6 +17,13 @@ for (const dir of [storageDir, receiptsDir, publicUploadsDir]) {
 const dbPath = process.env.DB_PATH
   ? path.resolve(process.env.DB_PATH)
   : path.join(storageDir, 'bigname.db');
+
+if (isVercel && !process.env.DB_PATH && !fs.existsSync(dbPath)) {
+  const bundledDb = path.join(repoStorageDir, 'bigname.db');
+  if (fs.existsSync(bundledDb)) {
+    fs.copyFileSync(bundledDb, dbPath);
+  }
+}
 
 export const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL;');
