@@ -13,6 +13,7 @@ import {
   hashPassword,
   logActivity,
   requireAdminAuth,
+  revokeSessionToken,
   setAdminSessionCookie,
   verifyCookieCsrf,
   verifyPassword,
@@ -303,6 +304,10 @@ adminRouter.post('/auth/reset-password', (req, res) => {
   }
 });
 
+adminRouter.post('/auth/refresh', requireAdminAuth(), (req: AdminRequest, res) => {
+  res.json({ user: req.adminUser, token: req.authToken });
+});
+
 adminRouter.post('/auth/logout', (req, res) => {
   const { token, source } = extractAdminToken(req);
   if (source === 'cookie' && !verifyCookieCsrf(req)) {
@@ -313,7 +318,7 @@ adminRouter.post('/auth/logout', (req, res) => {
     const sessionRow = db
       .prepare('SELECT p.id, p.username FROM admin_sessions s JOIN profiles p ON p.id = s.profile_id WHERE s.token = ?')
       .get(token) as { id: number; username: string } | undefined;
-    db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
+    revokeSessionToken(token);
     if (sessionRow) {
       logActivity(sessionRow.username, 'LOGOUT', 'session', sessionRow.id);
     }
@@ -323,7 +328,7 @@ adminRouter.post('/auth/logout', (req, res) => {
 });
 
 adminRouter.get('/auth/me', requireAdminAuth(), (req: AdminRequest, res) => {
-  res.json({ user: req.adminUser });
+  res.json({ user: req.adminUser, token: req.authToken });
 });
 
 // ==========================================
@@ -1110,22 +1115,55 @@ adminRouter.get('/reviews', requireAdminAuth('reviews'), (req, res) => {
 
 adminRouter.patch('/reviews/:id', requireAdminAuth('reviews'), (req: AdminRequest, res) => {
   const id = Number(req.params.id);
-  const status = String(req.body?.status ?? '').trim();
-  const isFeatured = req.body?.is_featured != null ? (req.body.is_featured ? 1 : 0) : null;
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: 'Invalid review ID.' });
+    return;
+  }
 
-  if (status && ['pending', 'approved', 'rejected'].includes(status)) {
+  const rawStatus = req.body?.status;
+  const status = rawStatus !== undefined && rawStatus !== null ? String(rawStatus).trim().toLowerCase() : '';
+  if (status && !['pending', 'approved', 'rejected'].includes(status)) {
+    res.status(400).json({ error: 'Invalid review status.' });
+    return;
+  }
+
+  const isFeatured = req.body?.is_featured != null ? (req.body.is_featured ? 1 : 0) : null;
+  if (!status && isFeatured == null) {
+    res.status(400).json({ error: 'No valid review changes provided.' });
+    return;
+  }
+
+  const existing = db.prepare('SELECT id FROM reviews WHERE id = ?').get(id) as { id: number } | undefined;
+  if (!existing) {
+    res.status(404).json({ error: 'Review not found.' });
+    return;
+  }
+
+  if (status) {
     db.prepare('UPDATE reviews SET status = ? WHERE id = ?').run(status, id);
   }
   if (isFeatured != null) {
     db.prepare('UPDATE reviews SET is_featured = ? WHERE id = ?').run(isFeatured, id);
   }
+  checkpointDb();
+
+  const updated = db.prepare('SELECT * FROM reviews WHERE id = ?').get(id);
   logActivity(req.adminUser!.username, 'MODERATE_REVIEW', 'review', id, status || `featured=${isFeatured}`);
-  res.json({ message: 'Review updated.' });
+  res.json({ message: 'Review updated.', review: updated });
 });
 
 adminRouter.delete('/reviews/:id', requireAdminAuth('reviews'), (req: AdminRequest, res) => {
   const id = Number(req.params.id);
-  db.prepare('DELETE FROM reviews WHERE id = ?').run(id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: 'Invalid review ID.' });
+    return;
+  }
+  const info = db.prepare('DELETE FROM reviews WHERE id = ?').run(id);
+  if (info.changes === 0) {
+    res.status(404).json({ error: 'Review not found.' });
+    return;
+  }
+  checkpointDb();
   logActivity(req.adminUser!.username, 'DELETE_REVIEW', 'review', id);
   res.json({ message: 'Review deleted.' });
 });

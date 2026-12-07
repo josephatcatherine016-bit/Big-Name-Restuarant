@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Plus, Star, Trash2, Upload, X } from 'lucide-react';
 import { useAdminAuth } from '../../../context/AdminAuthContext';
-import { formatNaira, useStorefront } from '../../../context/StorefrontContext';
+import { formatNaira, notifyStorefrontUpdated, useStorefront } from '../../../context/StorefrontContext';
 import type { Promotion, Review } from '../../../types';
 import { FoodImage } from '../../../components/FoodImage';
 import { uploadAdminImage } from '../../../lib/uploadAdminImage';
@@ -123,6 +123,7 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
       return;
     }
     setMsg('Review updated.');
+    notifyStorefrontUpdated();
     await loadData();
     await reloadStorefront();
   };
@@ -136,6 +137,7 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
       return;
     }
     setMsg('Review deleted.');
+    notifyStorefrontUpdated();
     await loadData();
     await reloadStorefront();
   };
@@ -173,6 +175,7 @@ export function CustomersReviewsPromosSection({ mode }: { mode: 'customers' | 'r
     }
     setPromoForm(null);
     setMsg('Promotion saved and live on public website.');
+    notifyStorefrontUpdated();
     await loadData();
     await reloadStorefront();
   };

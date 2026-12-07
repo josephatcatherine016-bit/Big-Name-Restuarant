@@ -1,11 +1,39 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Star } from 'lucide-react';
-import { useStorefront } from '../context/StorefrontContext';
+import { dedupeReviewsList, useStorefront } from '../context/StorefrontContext';
 import { FoodImage } from '../components/FoodImage';
+import type { Review } from '../types';
 
 export function ReviewsPage() {
-  const { data } = useStorefront();
-  const reviews = data?.reviews ?? [];
+  const { data, reload } = useStorefront();
+  const [freshReviews, setFreshReviews] = useState<Review[] | null>(null);
+
+  const loadApprovedReviews = useCallback(async () => {
+    try {
+      const res = await fetch('/api/reviews', { cache: 'no-store' });
+      if (res.ok) {
+        const json = (await res.json()) as { reviews?: Review[] };
+        if (Array.isArray(json.reviews)) {
+          setFreshReviews(dedupeReviewsList(json.reviews));
+        }
+      }
+    } catch {
+      // Keep storefront context reviews as fallback
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  useEffect(() => {
+    void loadApprovedReviews();
+  }, [loadApprovedReviews, data?.reviews]);
+
+  const reviews = useMemo(
+    () => dedupeReviewsList(freshReviews ?? data?.reviews ?? []),
+    [freshReviews, data?.reviews]
+  );
 
   const [ratingFilter, setRatingFilter] = useState<number>(0);
   const [customerName, setCustomerName] = useState('');

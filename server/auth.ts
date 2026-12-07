@@ -24,12 +24,18 @@ export interface AdminRequest extends Request {
 }
 
 function getSessionSigningSecret(): string {
-  return (
+  const configured =
     process.env.SESSION_SECRET?.trim() ||
     process.env.ADMIN_RECOVERY_KEY?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    EPHEMERAL_FALLBACK_SECRET
-  );
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (configured) return configured;
+
+  const adminUser = process.env.ADMIN_USERNAME?.trim() || process.env.ADMIN_EMAIL?.trim() || '';
+  const adminPass = process.env.ADMIN_PASSWORD?.trim() || '';
+  if (adminUser && adminPass) {
+    return crypto.createHmac('sha256', 'bigname-session-v1').update(`${adminUser}:${adminPass}`).digest('hex');
+  }
+  return EPHEMERAL_FALLBACK_SECRET;
 }
 
 export function parseCookies(cookieHeader?: string): Record<string, string> {
@@ -58,11 +64,23 @@ function isHttpsRequest(req: Request): boolean {
   return req.secure || forwardedProto === 'https' || origin.startsWith('https://');
 }
 
-function buildCookieString(name: string, value: string, req: Request, maxAgeSeconds: number): string {
+function isCrossSiteRequest(req: Request): boolean {
+  return String(req.headers['sec-fetch-site'] || '').trim().toLowerCase() === 'cross-site';
+}
+
+function buildCookieString(
+  name: string,
+  value: string,
+  req: Request,
+  maxAgeSeconds: number,
+  forceSameSiteNone?: boolean
+): string {
   const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', 'HttpOnly', `Max-Age=${maxAgeSeconds}`];
-  if (isHttpsRequest(req)) {
+  const https = isHttpsRequest(req);
+  if (https && (forceSameSiteNone || isCrossSiteRequest(req))) {
     parts.push('Secure', 'SameSite=None', 'Partitioned');
   } else {
+    if (https) parts.push('Secure');
     parts.push('SameSite=Lax');
   }
   return parts.join('; ');
@@ -73,7 +91,10 @@ export function setCookieWithName(req: Request, res: Response, name: string, val
 }
 
 export function clearCookieWithName(req: Request, res: Response, name: string): void {
-  res.append('Set-Cookie', buildCookieString(name, '', req, 0));
+  res.append('Set-Cookie', buildCookieString(name, '', req, 0, false));
+  if (isHttpsRequest(req)) {
+    res.append('Set-Cookie', buildCookieString(name, '', req, 0, true));
+  }
 }
 
 export function setAdminSessionCookie(req: Request, res: Response, token: string): void {
@@ -99,24 +120,36 @@ export function extractAdminToken(req: Request): { token: string | null; source:
   return { token: null, source: null };
 }
 
+function collectAllowedHosts(req: Request): Set<string> {
+  const allowed = new Set<string>();
+  const rawForwarded = String(req.headers['x-forwarded-host'] || '');
+  const rawHost = String(req.headers.host || '');
+  for (const raw of [...rawForwarded.split(','), ...rawHost.split(',')]) {
+    const trimmed = raw.trim().toLowerCase();
+    if (trimmed) allowed.add(trimmed);
+  }
+  if (req.hostname) {
+    allowed.add(req.hostname.trim().toLowerCase());
+  }
+  return allowed;
+}
+
 export function verifyCookieCsrf(req: Request): boolean {
   const method = req.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
     return true;
   }
 
-  const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
-    .split(',')[0]
-    .trim()
-    .toLowerCase();
+  const allowedHosts = collectAllowedHosts(req);
   const originHeader = req.headers.origin ? String(req.headers.origin) : '';
   const refererHeader = req.headers.referer ? String(req.headers.referer) : '';
 
   if (originHeader) {
     try {
-      const originHost = new URL(originHeader).host.toLowerCase();
-      if (!expectedHost || originHost !== expectedHost) return false;
-      return true;
+      const originUrl = new URL(originHeader);
+      const originHost = originUrl.host.toLowerCase();
+      const originHostname = originUrl.hostname.toLowerCase();
+      return allowedHosts.has(originHost) || allowedHosts.has(originHostname);
     } catch {
       return false;
     }
@@ -124,9 +157,10 @@ export function verifyCookieCsrf(req: Request): boolean {
 
   if (refererHeader) {
     try {
-      const refererHost = new URL(refererHeader).host.toLowerCase();
-      if (!expectedHost || refererHost !== expectedHost) return false;
-      return true;
+      const refererUrl = new URL(refererHeader);
+      const refererHost = refererUrl.host.toLowerCase();
+      const refererHostname = refererUrl.hostname.toLowerCase();
+      return allowedHosts.has(refererHost) || allowedHosts.has(refererHostname);
     } catch {
       return false;
     }
@@ -184,6 +218,30 @@ function verifySignedSessionToken(token: string): { pid: number; exp: number } |
   } catch {
     return null;
   }
+}
+
+export function hashSessionToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+export function revokeSessionToken(token: string): void {
+  if (!token) return;
+  const tokenHash = hashSessionToken(token);
+  const signed = verifySignedSessionToken(token);
+  const expiresAt = new Date(signed ? signed.exp : Date.now() + SESSION_TTL_MS).toISOString();
+  db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
+  db.prepare(
+    'INSERT OR REPLACE INTO revoked_sessions (token_hash, expires_at) VALUES (?, ?)'
+  ).run(tokenHash, expiresAt);
+  db.prepare("DELETE FROM revoked_sessions WHERE expires_at < datetime('now')").run();
+}
+
+export function isSessionTokenRevoked(token: string): boolean {
+  if (!token) return true;
+  const row = db
+    .prepare('SELECT 1 FROM revoked_sessions WHERE token_hash = ? LIMIT 1')
+    .get(hashSessionToken(token)) as { 1: number } | undefined;
+  return Boolean(row);
 }
 
 export function createSessionToken(profileId: number): string {
@@ -264,6 +322,11 @@ export function requireAdminAuth(requiredPermission?: string) {
 
     if (source === 'cookie' && !verifyCookieCsrf(req)) {
       res.status(403).json({ error: 'Cross-site request blocked.' });
+      return;
+    }
+
+    if (isSessionTokenRevoked(token)) {
+      res.status(401).json({ error: 'Session revoked. Please log in again.' });
       return;
     }
 

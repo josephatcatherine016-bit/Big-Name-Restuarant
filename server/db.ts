@@ -68,6 +68,12 @@ export function initDatabase() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS revoked_sessions (
+      token_hash TEXT PRIMARY KEY,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS password_resets (
       token TEXT PRIMARY KEY,
       profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,

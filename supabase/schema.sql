@@ -309,6 +309,9 @@ CREATE INDEX IF NOT EXISTS idx_orders_ref ON public.orders(order_ref);
 CREATE INDEX IF NOT EXISTS idx_orders_phone ON public.orders(customer_phone);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON public.orders(order_status);
 CREATE INDEX IF NOT EXISTS idx_menu_category ON public.menu_items(category_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_status_featured ON public.reviews(status, is_featured DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_profiles_auth_user_id ON public.profiles(auth_user_id);
+CREATE INDEX IF NOT EXISTS idx_profiles_email_lower ON public.profiles(LOWER(email));
 
 -- ==========================================
 -- SUPABASE STORAGE BUCKETS (Public Media & Private Receipts)
@@ -364,6 +367,9 @@ AS $$
       AND p.is_active = 1
   );
 $$;
+
+REVOKE ALL ON FUNCTION public.is_active_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_active_admin() TO anon, authenticated;
 
 -- Public storefront read policies (active/approved public content only)
 DROP POLICY IF EXISTS "Public read active categories" ON public.categories;

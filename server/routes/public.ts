@@ -118,6 +118,23 @@ function getMenuItemsWithDetails() {
   }));
 }
 
+function dedupeApprovedReviews<T extends Record<string, unknown>>(rows: T[]): T[] {
+  const seenIds = new Set<number>();
+  const seenContent = new Set<string>();
+  const result: T[] = [];
+  for (const row of rows) {
+    if (String(row.status ?? '').trim().toLowerCase() !== 'approved') continue;
+    const id = Number(row.id);
+    if (Number.isFinite(id) && seenIds.has(id)) continue;
+    const sig = `${String(row.customer_name ?? '').trim().toLowerCase()}|${Number(row.rating ?? 0)}|${String(row.comment ?? '').trim().toLowerCase()}`;
+    if (seenContent.has(sig)) continue;
+    if (Number.isFinite(id)) seenIds.add(id);
+    seenContent.add(sig);
+    result.push(row);
+  }
+  return result;
+}
+
 publicRouter.get('/bootstrap', (_req, res) => {
   try {
     const settings = getSettingsMap();
@@ -141,9 +158,10 @@ publicRouter.get('/bootstrap', (_req, res) => {
     const deliveryZones = db
       .prepare('SELECT * FROM delivery_zones WHERE is_active = 1 ORDER BY sort_order ASC, id ASC')
       .all();
-    const reviews = db
+    const rawReviews = db
       .prepare("SELECT * FROM reviews WHERE status = 'approved' ORDER BY is_featured DESC, id DESC")
-      .all();
+      .all() as Array<Record<string, unknown>>;
+    const reviews = dedupeApprovedReviews(rawReviews);
     const gallery = db
       .prepare('SELECT * FROM gallery_images WHERE is_active = 1 ORDER BY sort_order ASC, id DESC')
       .all();
@@ -162,6 +180,20 @@ publicRouter.get('/bootstrap', (_req, res) => {
   } catch (err) {
     console.error('Bootstrap error:', err);
     res.status(500).json({ error: 'Unable to load storefront data.' });
+  }
+});
+
+publicRouter.get('/reviews', (_req, res) => {
+  try {
+    const rawReviews = db
+      .prepare(
+        "SELECT id, customer_name, rating, title, comment, image_url, status, is_featured, created_at FROM reviews WHERE status = 'approved' ORDER BY is_featured DESC, id DESC"
+      )
+      .all() as Array<Record<string, unknown>>;
+    res.json({ reviews: dedupeApprovedReviews(rawReviews) });
+  } catch (err) {
+    console.error('Get public reviews error:', err);
+    res.status(500).json({ error: 'Unable to load customer reviews.' });
   }
 });
 
@@ -852,9 +884,21 @@ publicRouter.post('/reviews', (req, res) => {
         return;
       }
 
+      const existingDup = db
+        .prepare(
+          'SELECT id FROM reviews WHERE LOWER(TRIM(customer_name)) = LOWER(?) AND rating = ? AND LOWER(TRIM(comment)) = LOWER(?) LIMIT 1'
+        )
+        .get(customerName, rating, comment) as { id: number } | undefined;
+
+      if (existingDup) {
+        if (req.file) fs.unlink(req.file.path, () => {});
+        res.status(409).json({ error: 'You have already submitted this review.' });
+        return;
+      }
+
       const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
-      db.prepare(`
+      const info = db.prepare(`
         INSERT INTO reviews (customer_name, rating, title, comment, image_url, status, is_featured)
         VALUES (?, ?, ?, ?, ?, 'pending', 0)
       `).run(customerName, rating, title, comment, imageUrl);
@@ -868,6 +912,7 @@ publicRouter.post('/reviews', (req, res) => {
 
       res.status(201).json({
         message: 'Thank you for sharing your experience with BIG NAME Restaurant. Your review has been submitted for approval.',
+        review: { id: Number(info.lastInsertRowid), status: 'pending' },
       });
     } catch (err) {
       console.error('Review submit error:', err);

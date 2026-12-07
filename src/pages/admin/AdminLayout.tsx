@@ -109,7 +109,7 @@ export function AdminLayout() {
   }
 
   if (!user) {
-    return <Navigate to="/admin/login" replace />;
+    return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
   }
 
   const currentSlug = location.pathname.split('/').pop() || 'dashboard';
@@ -187,7 +187,7 @@ export function AdminLayout() {
           type="button"
           onClick={async () => {
             await logout();
-            navigate('/admin/login');
+            navigate('/admin/login', { replace: true });
           }}
           className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-white/15 text-neutral-300 hover:border-red-500/50 hover:text-red-300 transition-colors cursor-pointer"
         >

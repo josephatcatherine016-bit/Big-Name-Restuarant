@@ -82,7 +82,49 @@ async function getSupabaseAdminCount(): Promise<number> {
 
 let lastSyncedEnvAdminFingerprint = '';
 
-function setSupabaseSessionCookies(req: AdminRequest | Parameters<typeof setAdminSessionCookie>[0], res: Response, accessToken: string, refreshToken?: string | null) {
+interface RefreshOutcome {
+  accessToken: string;
+  refreshToken: string | null;
+  user: NonNullable<Awaited<ReturnType<ReturnType<typeof getSupabaseAdmin>['auth']['getUser']>>['data']['user']>;
+}
+
+const refreshInFlight = new Map<string, Promise<RefreshOutcome | null>>();
+
+async function refreshSupabaseSessionSingleFlight(refreshToken: string): Promise<RefreshOutcome | null> {
+  const existingPromise = refreshInFlight.get(refreshToken);
+  if (existingPromise) return existingPromise;
+
+  const promise = (async (): Promise<RefreshOutcome | null> => {
+    try {
+      const authClient = createSupabaseAuthClient();
+      const { data: refreshed, error } = await authClient.auth.refreshSession({
+        refresh_token: refreshToken,
+      });
+      if (error || !refreshed?.session?.access_token || !refreshed?.user) {
+        return null;
+      }
+      return {
+        accessToken: refreshed.session.access_token,
+        refreshToken: refreshed.session.refresh_token ?? null,
+        user: refreshed.user,
+      };
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight.delete(refreshToken);
+    }
+  })();
+
+  refreshInFlight.set(refreshToken, promise);
+  return promise;
+}
+
+function setSupabaseSessionCookies(
+  req: AdminRequest | Parameters<typeof setAdminSessionCookie>[0],
+  res: Response,
+  accessToken: string,
+  refreshToken?: string | null
+) {
   setAdminSessionCookie(req, res, accessToken);
   if (refreshToken) {
     setCookieWithName(req, res, ADMIN_REFRESH_COOKIE, refreshToken, 60 * 60 * 24 * 30);
@@ -101,16 +143,72 @@ async function findSupabaseAuthUserByEmail(email: string) {
   return null;
 }
 
-export async function ensureSupabaseEnvAdminSeeded(): Promise<void> {
+function getEnvAdminConfig(): { envUser: string; envEmail: string; envPass: string } | null {
   const explicitEmail = process.env.ADMIN_EMAIL?.trim() || '';
   const envUser =
     process.env.ADMIN_USERNAME?.trim() ||
     (explicitEmail ? explicitEmail.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '') || 'admin' : '');
-  const envPass = process.env.ADMIN_PASSWORD?.trim();
-  if (!envUser || !envPass) return;
-
+  const envPass = process.env.ADMIN_PASSWORD?.trim() || '';
+  if (!envUser || !envPass) return null;
   const safeLocal = envUser.toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'admin';
   const envEmail = explicitEmail || `${safeLocal}@bignamerestaurant.ng`;
+  return { envUser, envEmail, envPass };
+}
+
+async function resolveAdminUserFromAuthUser(authUser: { id: string; email?: string | null }): Promise<AdminUser | null> {
+  const supabase = getSupabaseAdmin();
+  let { data: profile } = await supabase
+    .from('profiles')
+    .select('id, auth_user_id, username, full_name, email, phone, role_id, is_active')
+    .eq('auth_user_id', authUser.id)
+    .maybeSingle();
+
+  if (!profile && authUser.email) {
+    const { data: byEmail } = await supabase
+      .from('profiles')
+      .select('id, auth_user_id, username, full_name, email, phone, role_id, is_active')
+      .ilike('email', authUser.email)
+      .maybeSingle();
+
+    if (byEmail) {
+      profile = byEmail;
+      if (!byEmail.auth_user_id) {
+        await supabase.from('profiles').update({ auth_user_id: authUser.id }).eq('id', byEmail.id);
+      }
+    }
+  }
+
+  if (!profile || profile.is_active !== 1) {
+    return null;
+  }
+
+  const { data: role } = await supabase
+    .from('staff_roles')
+    .select('name, permissions_json')
+    .eq('id', profile.role_id)
+    .maybeSingle();
+
+  if (!role) {
+    return null;
+  }
+
+  return {
+    id: profile.id,
+    username: profile.username,
+    full_name: profile.full_name,
+    email: profile.email,
+    phone: profile.phone,
+    role_id: profile.role_id,
+    role_name: role.name,
+    permissions: parsePermissions(role.permissions_json),
+  };
+}
+
+export async function ensureSupabaseEnvAdminSeeded(): Promise<void> {
+  const cfg = getEnvAdminConfig();
+  if (!cfg) return;
+  const { envUser, envEmail, envPass } = cfg;
+
   const fingerprint = crypto
     .createHash('sha256')
     .update(`${envUser}|${envEmail}|${envPass}`)
@@ -143,7 +241,6 @@ export async function ensureSupabaseEnvAdminSeeded(): Promise<void> {
     existingProfile = byEmail.data;
   }
 
-  // Fast path: if already synced in this process and profile + auth_user_id look healthy, skip redundant password writes
   if (
     lastSyncedEnvAdminFingerprint === fingerprint &&
     existingProfile?.auth_user_id &&
@@ -158,16 +255,10 @@ export async function ensureSupabaseEnvAdminSeeded(): Promise<void> {
   if (authUserId) {
     const { data: existingAuth, error: getAuthErr } = await supabase.auth.admin.getUserById(authUserId);
     if (getAuthErr || !existingAuth?.user) {
-      // Linked Supabase Auth user no longer exists — clear and recreate/find below
       authUserId = null;
-    } else {
-      const { error: updErr } = await supabase.auth.admin.updateUserById(authUserId, {
-        email: envEmail,
-        password: envPass,
-        email_confirm: true,
-        user_metadata: { username: envUser, full_name: 'Primary Administrator' },
-      });
-      if (updErr) console.error('Supabase env admin sync error:', updErr.message);
+    } else if (!existingAuth.user.email_confirmed_at) {
+      // Only confirm unconfirmed accounts; do not overwrite password on every cold start
+      await supabase.auth.admin.updateUserById(authUserId, { email_confirm: true });
     }
   }
 
@@ -182,15 +273,12 @@ export async function ensureSupabaseEnvAdminSeeded(): Promise<void> {
     if (created?.user) {
       authUserId = created.user.id;
     } else if (createErr) {
-      console.warn('Supabase createUser note:', createErr.message);
       const matched = await findSupabaseAuthUserByEmail(envEmail);
       if (matched) {
         authUserId = matched.id;
-        await supabase.auth.admin.updateUserById(matched.id, {
-          password: envPass,
-          email_confirm: true,
-          user_metadata: { username: envUser, full_name: 'Primary Administrator' },
-        });
+        if (!matched.email_confirmed_at) {
+          await supabase.auth.admin.updateUserById(matched.id, { email_confirm: true });
+        }
       }
     }
   }
@@ -198,16 +286,23 @@ export async function ensureSupabaseEnvAdminSeeded(): Promise<void> {
   if (!authUserId) return;
 
   if (existingProfile) {
-    await supabase
-      .from('profiles')
-      .update({
-        auth_user_id: authUserId,
-        email: envEmail,
-        role_id: superRole.id,
-        is_active: 1,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', existingProfile.id);
+    const needsProfileUpdate =
+      existingProfile.auth_user_id !== authUserId ||
+      existingProfile.role_id !== superRole.id ||
+      existingProfile.is_active !== 1 ||
+      (!existingProfile.email && envEmail);
+    if (needsProfileUpdate) {
+      await supabase
+        .from('profiles')
+        .update({
+          auth_user_id: authUserId,
+          email: existingProfile.email || envEmail,
+          role_id: superRole.id,
+          is_active: 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', existingProfile.id);
+    }
   } else {
     const { error: insertErr } = await supabase.from('profiles').insert({
       auth_user_id: authUserId,
@@ -254,16 +349,13 @@ function requireSupabaseAdminAuth(requiredPermission?: string) {
         }
       }
 
-      // Transparently refresh expired Supabase JWT using HttpOnly refresh cookie when available
+      // Single-flight refresh using HttpOnly refresh cookie when JWT is missing or expired
       if (!authUser && refreshToken && verifyCookieCsrf(req)) {
-        const authClient = createSupabaseAuthClient();
-        const { data: refreshed, error: refErr } = await authClient.auth.refreshSession({
-          refresh_token: refreshToken,
-        });
-        if (!refErr && refreshed?.session?.access_token && refreshed?.user) {
-          authUser = refreshed.user;
-          activeToken = refreshed.session.access_token;
-          setSupabaseSessionCookies(req, res, refreshed.session.access_token, refreshed.session.refresh_token);
+        const outcome = await refreshSupabaseSessionSingleFlight(refreshToken);
+        if (outcome) {
+          authUser = outcome.user;
+          activeToken = outcome.accessToken;
+          setSupabaseSessionCookies(req, res, outcome.accessToken, outcome.refreshToken);
         }
       }
 
@@ -272,53 +364,11 @@ function requireSupabaseAdminAuth(requiredPermission?: string) {
         return;
       }
 
-      let { data: profile } = await supabase
-        .from('profiles')
-        .select('id, auth_user_id, username, full_name, email, phone, role_id, is_active')
-        .eq('auth_user_id', authUser.id)
-        .maybeSingle();
-
-      if (!profile && authUser.email) {
-        const { data: byEmail } = await supabase
-          .from('profiles')
-          .select('id, auth_user_id, username, full_name, email, phone, role_id, is_active')
-          .ilike('email', authUser.email)
-          .maybeSingle();
-
-        if (byEmail) {
-          profile = byEmail;
-          if (!byEmail.auth_user_id) {
-            await supabase.from('profiles').update({ auth_user_id: authUser.id }).eq('id', byEmail.id);
-          }
-        }
-      }
-
-      if (!profile || profile.is_active !== 1) {
+      const adminUser = await resolveAdminUserFromAuthUser(authUser);
+      if (!adminUser) {
         res.status(401).json({ error: 'Account inactive or not authorized for administration.' });
         return;
       }
-
-      const { data: role } = await supabase
-        .from('staff_roles')
-        .select('name, permissions_json')
-        .eq('id', profile.role_id)
-        .maybeSingle();
-
-      if (!role) {
-        res.status(401).json({ error: 'Assigned staff role not found.' });
-        return;
-      }
-
-      const adminUser: AdminUser = {
-        id: profile.id,
-        username: profile.username,
-        full_name: profile.full_name,
-        email: profile.email,
-        phone: profile.phone,
-        role_id: profile.role_id,
-        role_name: role.name,
-        permissions: parsePermissions(role.permissions_json),
-      };
 
       if (requiredPermission && !hasPermission(adminUser, requiredPermission)) {
         res.status(403).json({ error: 'You do not have permission for this action.' });
@@ -517,10 +567,33 @@ adminSupabaseRouter.post('/auth/login', async (req, res) => {
     }
 
     const authClient = createSupabaseAuthClient();
-    const { data: signInData, error: signInErr } = await authClient.auth.signInWithPassword({
+    let { data: signInData, error: signInErr } = await authClient.auth.signInWithPassword({
       email: loginEmail,
       password,
     });
+
+    // If login fails with current env admin credentials (e.g. ADMIN_PASSWORD was rotated in Vercel env), sync & retry once
+    if ((signInErr || !signInData.session || !signInData.user)) {
+      const envCfg = getEnvAdminConfig();
+      const matchesEnvIdentifier =
+        envCfg &&
+        (identifier.toLowerCase() === envCfg.envUser.toLowerCase() ||
+          identifier.toLowerCase() === envCfg.envEmail.toLowerCase() ||
+          loginEmail.toLowerCase() === envCfg.envEmail.toLowerCase());
+      if (envCfg && matchesEnvIdentifier && password === envCfg.envPass && profile?.auth_user_id) {
+        await supabase.auth.admin.updateUserById(profile.auth_user_id, {
+          email: envCfg.envEmail,
+          password: envCfg.envPass,
+          email_confirm: true,
+        });
+        const retryRes = await authClient.auth.signInWithPassword({
+          email: envCfg.envEmail,
+          password,
+        });
+        signInData = retryRes.data;
+        signInErr = retryRes.error;
+      }
+    }
 
     if (signInErr || !signInData.session || !signInData.user) {
       const msg = (signInErr?.message || '').toLowerCase();
@@ -762,6 +835,36 @@ adminSupabaseRouter.post('/auth/reset-password', async (req, res) => {
   }
 });
 
+adminSupabaseRouter.post('/auth/refresh', async (req: AdminRequest, res) => {
+  if (!verifyCookieCsrf(req)) {
+    res.status(403).json({ error: 'Cross-site request blocked.' });
+    return;
+  }
+  const cookies = parseCookies(req.headers.cookie);
+  const refreshToken = cookies[ADMIN_REFRESH_COOKIE]?.trim() || null;
+  if (!refreshToken) {
+    res.status(401).json({ error: 'Refresh session not found.' });
+    return;
+  }
+
+  const outcome = await refreshSupabaseSessionSingleFlight(refreshToken);
+  if (!outcome) {
+    clearAdminSessionCookie(req, res);
+    res.status(401).json({ error: 'Session expired. Please sign in again.' });
+    return;
+  }
+
+  const adminUser = await resolveAdminUserFromAuthUser(outcome.user);
+  if (!adminUser) {
+    clearAdminSessionCookie(req, res);
+    res.status(401).json({ error: 'Account inactive or not authorized for administration.' });
+    return;
+  }
+
+  setSupabaseSessionCookies(req, res, outcome.accessToken, outcome.refreshToken);
+  res.json({ token: outcome.accessToken, user: adminUser });
+});
+
 adminSupabaseRouter.post('/auth/logout', async (req: AdminRequest, res) => {
   const { token, source } = extractAdminToken(req);
   if (source === 'cookie' && !verifyCookieCsrf(req)) {
@@ -782,6 +885,7 @@ adminSupabaseRouter.post('/auth/logout', async (req: AdminRequest, res) => {
           await logSupabaseActivity(prof.username, 'LOGOUT', 'session', prof.id);
         }
       }
+      await supabase.auth.admin.signOut(token, 'local').catch(() => {});
     } catch {
       // Ignore expired token during logout
     }
@@ -791,7 +895,7 @@ adminSupabaseRouter.post('/auth/logout', async (req: AdminRequest, res) => {
 });
 
 adminSupabaseRouter.get('/auth/me', requireSupabaseAdminAuth(), (req: AdminRequest, res) => {
-  res.json({ user: req.adminUser });
+  res.json({ user: req.adminUser, token: req.authToken });
 });
 
 // ==========================================
@@ -1690,19 +1794,43 @@ adminSupabaseRouter.patch('/reviews/:id', requireSupabaseAdminAuth('reviews'), a
   try {
     const supabase = getSupabaseAdmin();
     const id = Number(req.params.id);
-    const status = String(req.body?.status ?? '').trim();
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'Invalid review ID.' });
+      return;
+    }
+
+    const rawStatus = req.body?.status;
+    const status = rawStatus !== undefined && rawStatus !== null ? String(rawStatus).trim().toLowerCase() : '';
+    if (status && !['pending', 'approved', 'rejected'].includes(status)) {
+      res.status(400).json({ error: 'Invalid review status.' });
+      return;
+    }
+
     const isFeatured = req.body?.is_featured != null ? (req.body.is_featured ? 1 : 0) : null;
 
     const patch: Record<string, unknown> = {};
-    if (status && ['pending', 'approved', 'rejected'].includes(status)) patch.status = status;
+    if (status) patch.status = status;
     if (isFeatured != null) patch.is_featured = isFeatured;
 
-    if (Object.keys(patch).length > 0) {
-      const { error } = await supabase.from('reviews').update(patch).eq('id', id);
-      if (error) throw error;
+    if (Object.keys(patch).length === 0) {
+      res.status(400).json({ error: 'No valid review changes provided.' });
+      return;
     }
+
+    const { data: updated, error } = await supabase
+      .from('reviews')
+      .update(patch)
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw error;
+    if (!updated) {
+      res.status(404).json({ error: 'Review not found.' });
+      return;
+    }
+
     await logSupabaseActivity(req.adminUser!.username, 'MODERATE_REVIEW', 'review', id, status || `featured=${isFeatured}`);
-    res.json({ message: 'Review updated.' });
+    res.json({ message: 'Review updated.', review: updated });
   } catch (err) {
     console.error('Supabase moderate review error:', err);
     res.status(500).json({ error: 'Unable to update review.' });
@@ -1713,8 +1841,16 @@ adminSupabaseRouter.delete('/reviews/:id', requireSupabaseAdminAuth('reviews'), 
   try {
     const supabase = getSupabaseAdmin();
     const id = Number(req.params.id);
-    const { error } = await supabase.from('reviews').delete().eq('id', id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'Invalid review ID.' });
+      return;
+    }
+    const { data: deleted, error } = await supabase.from('reviews').delete().eq('id', id).select('id').maybeSingle();
     if (error) throw error;
+    if (!deleted) {
+      res.status(404).json({ error: 'Review not found.' });
+      return;
+    }
     await logSupabaseActivity(req.adminUser!.username, 'DELETE_REVIEW', 'review', id);
     res.json({ message: 'Review deleted.' });
   } catch (err) {

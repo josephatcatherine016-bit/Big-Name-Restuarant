@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { StorefrontBootstrap } from '../types';
+import type { Review, StorefrontBootstrap } from '../types';
 
 interface StorefrontContextValue {
   data: StorefrontBootstrap | null;
@@ -13,6 +13,41 @@ interface StorefrontContextValue {
 }
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
+const STOREFRONT_SYNC_CHANNEL = 'bigname-storefront-sync';
+const STOREFRONT_SYNC_KEY = 'bigname_storefront_updated_at';
+
+export function dedupeReviewsList(reviews: Review[]): Review[] {
+  const seenIds = new Set<number>();
+  const seenContent = new Set<string>();
+  const out: Review[] = [];
+  for (const rev of reviews) {
+    if (rev.status && rev.status !== 'approved') continue;
+    if (seenIds.has(rev.id)) continue;
+    const sig = `${(rev.customer_name || '').trim().toLowerCase()}|${rev.rating}|${(rev.comment || '').trim().toLowerCase()}`;
+    if (seenContent.has(sig)) continue;
+    seenIds.add(rev.id);
+    seenContent.add(sig);
+    out.push(rev);
+  }
+  return out;
+}
+
+export function notifyStorefrontUpdated(): void {
+  try {
+    localStorage.setItem(STOREFRONT_SYNC_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(STOREFRONT_SYNC_CHANNEL);
+      ch.postMessage({ updatedAt: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // Ignore BroadcastChannel unavailability
+  }
+}
 
 export function formatNaira(amount: number | null | undefined): string {
   if (amount == null || Number.isNaN(amount)) return 'Price pending';
@@ -38,7 +73,10 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       const res = await fetch('/api/bootstrap', { cache: 'no-store' });
       if (!res.ok) throw new Error('Unable to load restaurant data.');
       const json = (await res.json()) as StorefrontBootstrap;
-      setData(json);
+      setData({
+        ...json,
+        reviews: dedupeReviewsList(json.reviews ?? []),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load storefront.');
     } finally {
@@ -56,11 +94,32 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
     const handleFocus = () => {
       void reload();
     };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === STOREFRONT_SYNC_KEY) {
+        void reload();
+      }
+    };
     window.addEventListener('focus', handleFocus);
+    window.addEventListener('storage', handleStorage);
     document.addEventListener('visibilitychange', handleVisibility);
+
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel(STOREFRONT_SYNC_CHANNEL);
+        channel.onmessage = () => {
+          void reload();
+        };
+      }
+    } catch {
+      // Ignore BroadcastChannel unavailability
+    }
+
     return () => {
       window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('storage', handleStorage);
       document.removeEventListener('visibilitychange', handleVisibility);
+      channel?.close();
     };
   }, [reload]);
 

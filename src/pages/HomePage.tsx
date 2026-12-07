@@ -12,14 +12,18 @@ import {
   Star,
   Utensils,
 } from 'lucide-react';
-import { useStorefront } from '../context/StorefrontContext';
+import { dedupeReviewsList, useStorefront } from '../context/StorefrontContext';
 import { MenuCard } from '../components/MenuCard';
 import { FoodImage } from '../components/FoodImage';
 
 export function HomePage() {
-  const { data, loading, getSetting, getContent, getContentImage, getWhatsAppHref } = useStorefront();
+  const { data, loading, reload, getSetting, getContent, getContentImage, getWhatsAppHref } = useStorefront();
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
 
   const slides = data?.slides ?? [];
   const slideCount = slides.length;
@@ -42,7 +46,7 @@ export function HomePage() {
   const displayMeals = popularMeals.length > 0 ? popularMeals : (data?.menuItems ?? []).slice(0, 6);
   const categories = data?.categories ?? [];
   const promotions = data?.promotions ?? [];
-  const approvedReviews = data?.reviews ?? [];
+  const approvedReviews = dedupeReviewsList(data?.reviews ?? []);
 
   const address = getSetting('address', 'ESUT Back Gate, Amuri Road, Agbani, Enugu State, Nigeria');
   const whatsappNumber = getSetting('whatsapp_number', '08053569549');

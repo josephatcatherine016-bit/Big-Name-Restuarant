@@ -125,6 +125,23 @@ async function getMenuItemsWithDetails() {
     });
 }
 
+function dedupeApprovedReviews<T extends Record<string, unknown>>(rows: T[]): T[] {
+  const seenIds = new Set<number>();
+  const seenContent = new Set<string>();
+  const result: T[] = [];
+  for (const row of rows) {
+    if (String(row.status ?? '').trim().toLowerCase() !== 'approved') continue;
+    const id = Number(row.id);
+    if (Number.isFinite(id) && seenIds.has(id)) continue;
+    const sig = `${String(row.customer_name ?? '').trim().toLowerCase()}|${Number(row.rating ?? 0)}|${String(row.comment ?? '').trim().toLowerCase()}`;
+    if (seenContent.has(sig)) continue;
+    if (Number.isFinite(id)) seenIds.add(id);
+    seenContent.add(sig);
+    result.push(row);
+  }
+  return result;
+}
+
 publicSupabaseRouter.get('/bootstrap', async (_req, res) => {
   try {
     const supabase = getSupabaseAdmin();
@@ -153,6 +170,7 @@ publicSupabaseRouter.get('/bootstrap', async (_req, res) => {
     }
 
     const promotions = (promosRes.data ?? []).filter((p) => isDateWithinRange(p.start_date, p.end_date));
+    const reviews = dedupeApprovedReviews(reviewsRes.data ?? []);
 
     res.json({
       settings,
@@ -162,12 +180,29 @@ publicSupabaseRouter.get('/bootstrap', async (_req, res) => {
       menuItems,
       promotions,
       deliveryZones: zonesRes.data ?? [],
-      reviews: reviewsRes.data ?? [],
+      reviews,
       gallery: galleryRes.data ?? [],
     });
   } catch (err) {
     console.error('Supabase bootstrap error:', err);
     res.status(500).json({ error: 'Unable to load storefront data.' });
+  }
+});
+
+publicSupabaseRouter.get('/reviews', async (_req, res) => {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('reviews')
+      .select('id, customer_name, rating, title, comment, image_url, status, is_featured, created_at')
+      .eq('status', 'approved')
+      .order('is_featured', { ascending: false })
+      .order('id', { ascending: false });
+    if (error) throw error;
+    res.json({ reviews: dedupeApprovedReviews(data ?? []) });
+  } catch (err) {
+    console.error('Supabase get public reviews error:', err);
+    res.status(500).json({ error: 'Unable to load customer reviews.' });
   }
 });
 
@@ -875,6 +910,26 @@ publicSupabaseRouter.post('/reviews', (req, res) => {
       }
 
       const supabase = getSupabaseAdmin();
+
+      const { data: recentMatches, error: dupCheckErr } = await supabase
+        .from('reviews')
+        .select('id, customer_name, rating, comment')
+        .ilike('customer_name', customerName)
+        .eq('rating', rating)
+        .limit(20);
+      if (dupCheckErr) throw dupCheckErr;
+
+      const normalizedComment = comment.toLowerCase();
+      const isDuplicate = (recentMatches ?? []).some(
+        (existing) =>
+          String(existing.customer_name ?? '').trim().toLowerCase() === customerName.toLowerCase() &&
+          String(existing.comment ?? '').trim().toLowerCase() === normalizedComment
+      );
+      if (isDuplicate) {
+        res.status(409).json({ error: 'You have already submitted this review.' });
+        return;
+      }
+
       let imageUrl: string | null = null;
 
       if (req.file) {
@@ -894,15 +949,23 @@ publicSupabaseRouter.post('/reviews', (req, res) => {
         imageUrl = supabase.storage.from(SUPABASE_PUBLIC_MEDIA_BUCKET).getPublicUrl(fileName).data.publicUrl;
       }
 
-      await supabase.from('reviews').insert({
-        customer_name: customerName,
-        rating,
-        title,
-        comment,
-        image_url: imageUrl,
-        status: 'pending',
-        is_featured: 0,
-      });
+      const { data: createdReview, error: insertErr } = await supabase
+        .from('reviews')
+        .insert({
+          customer_name: customerName,
+          rating,
+          title,
+          comment,
+          image_url: imageUrl,
+          status: 'pending',
+          is_featured: 0,
+        })
+        .select('id, status')
+        .single();
+
+      if (insertErr || !createdReview) {
+        throw insertErr || new Error('Failed to save review');
+      }
 
       await createSupabaseAdminNotification(
         'new_review',
@@ -913,6 +976,7 @@ publicSupabaseRouter.post('/reviews', (req, res) => {
 
       res.status(201).json({
         message: 'Thank you for sharing your experience with BIG NAME Restaurant. Your review has been submitted for approval.',
+        review: createdReview,
       });
     } catch (err) {
       console.error('Supabase review submit error:', err);

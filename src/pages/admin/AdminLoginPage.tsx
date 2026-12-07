@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useStorefront } from '../../context/StorefrontContext';
@@ -8,6 +8,12 @@ export function AdminLoginPage() {
   const { user, checkingSession, setSession } = useAdminAuth();
   const { getSetting } = useStorefront();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTarget =
+    (location.state as { from?: string } | null)?.from?.startsWith('/admin') &&
+    (location.state as { from?: string } | null)?.from !== '/admin/login'
+      ? (location.state as { from?: string }).from!
+      : '/admin/dashboard';
 
   const [checkingStatus, setCheckingStatus] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
@@ -42,7 +48,7 @@ export function AdminLoginPage() {
   useEffect(() => {
     if (checkingSession) return;
     if (user) {
-      navigate('/admin/dashboard', { replace: true });
+      navigate(redirectTarget, { replace: true });
       return;
     }
 
@@ -82,7 +88,7 @@ export function AdminLoginPage() {
         setError('Unable to reach authentication service.');
       })
       .finally(() => setCheckingStatus(false));
-  }, [checkingSession, user, navigate]);
+  }, [checkingSession, user, navigate, redirectTarget]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,7 +110,7 @@ export function AdminLoginPage() {
         return;
       }
       setSession(json.token || '', json.user);
-      navigate('/admin/dashboard', { replace: true });
+      navigate(redirectTarget, { replace: true });
     } catch {
       setError('Unable to sign in. Check network connection.');
     } finally {
@@ -152,7 +158,7 @@ export function AdminLoginPage() {
     try {
       const res = await fetch('/api/admin/auth/forgot-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         body: JSON.stringify({ identifier: resetIdentifier }),
       });
       const json = await res.json();
@@ -173,7 +179,7 @@ export function AdminLoginPage() {
     try {
       const res = await fetch('/api/admin/auth/reset-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         body: JSON.stringify({
           username: resetIdentifier,
           token: resetToken,
